@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拉美竞品 KOL 监测</title>
+<style>
+:root{color-scheme:light;--ink:#142822;--muted:#50675f;--line:#dbe5de;--paper:#f4f6f2;--accent:#12634d;--soft:#e8f2e9;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+a{color:var(--accent);text-underline-offset:3px}button,select,input{font:inherit}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #259b73;outline-offset:3px}
+.wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto}
+header{background:#122f26;color:#f6fffa}.top{min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #36564a;font-size:13px}.top strong{letter-spacing:.07em}
+.top a,.top span{color:#d3e9db}.hero{padding:40px 0 43px}.hero p{margin:8px 0 0;color:#c6e0d3}.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.15;letter-spacing:-.04em;margin:0;font-weight:760}.scope{display:flex;gap:8px;flex-wrap:wrap;margin-top:19px}.scope span{padding:3px 10px;border:1px solid #567568;border-radius:30px;font-size:13px}
+nav{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid var(--line)}nav .wrap{display:flex;gap:27px;overflow:auto;white-space:nowrap}nav a{padding:13px 0;text-decoration:none;font-weight:650;color:#314e43}nav a:hover{text-decoration:underline}
+main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:21px 23px}.heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:13px}h2{font-size:20px;margin:0}p.note,span.note{color:var(--muted);font-size:13px;margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:15px 0}.stat{border-radius:10px;background:var(--soft);padding:11px 14px;min-width:0}.stat strong{display:block;font-size:28px;font-variant-numeric:tabular-nums;line-height:1.35}.stat span{color:#35594c;font-size:13px}
+.notice{background:#f7f9f6;border-left:3px solid #6e9b83;padding:8px 12px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}.filters label{flex:1 1 140px}.filters .query{flex:2 1 210px}label{font-size:13px;color:var(--muted);display:block}.control{display:block;width:100%;min-height:38px;margin-top:3px;padding:6px 9px;border:1px solid #b7c9bf;border-radius:7px;color:var(--ink);background:#fff}button,.file-label{background:var(--accent);color:white;padding:7px 12px;border:1px solid var(--accent);border-radius:7px;cursor:pointer;font-size:14px;white-space:nowrap}.secondary{color:var(--accent);background:white}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.file-label input{position:absolute;opacity:0;width:1px;height:1px}.file-label:focus-within{outline:3px solid #259b73;outline-offset:3px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px;min-width:620px}th,td{padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f3f7f3;color:#39534a;font-size:13px;white-space:nowrap}td small{display:block;color:var(--muted);margin-top:3px}tbody tr:last-child td{border-bottom:0}.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.bar{display:inline-block;vertical-align:middle;margin-right:8px;height:7px;width:calc(var(--count) * 8px);border-radius:4px;background:#3a8b71}.tag{display:inline-block;border-radius:20px;padding:2px 8px;background:var(--soft);color:#265b49;font-size:12px;white-space:nowrap}.empty{padding:16px;background:#f3f7f3;border-radius:8px;color:var(--muted);margin:5px 0}.error{color:#9d281d}.sub{margin:16px 0 8px;font-size:15px}.metric{font-weight:700}
+@media(max-width:650px){.wrap{width:calc(100% - 26px)}.hero{padding:27px 0 31px}.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:15px}.top{font-size:12px;min-height:48px}nav .wrap{gap:17px}nav a{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top"><strong>51Talk · 市场情报</strong><span>美国西语裔与墨西哥</span></div>
+  <div class="wrap hero"><h1>拉美竞品 KOL 监测</h1><p>对照竞品达人合作，查看原帖、播放表现和受众画像。</p><div class="scope"><span>美国西语裔</span><span>墨西哥</span><span>Instagram 首批样本</span></div></div>
+</header>
+<nav aria-label="看板导航"><div class="wrap">
+<a href="#latest">最新变化</a><a href="#brands">品牌对照</a><a href="#posts">逐帖记录</a><a href="#audience">达人对照</a><a href="#top">播放榜</a><a href="#modash">Modash 更新</a>
+</div></nav>
+<main class="wrap">
+<section class="panel" id="latest">
+  <div class="heading"><h2>最新变化</h2><span class="note" id="latest-date"></span></div>
+  <div class="stats" id="stats"></div>
+  <p class="note notice" id="coverage"></p>
+</section>
+<section class="panel" id="brands">
+  <div class="heading"><h2>品牌对照</h2><span class="note">首轮 Modash 筛选覆盖美国或墨西哥所在地、西语达人</span></div>
+  <div class="scroll"><table><thead><tr><th>品牌</th><th>已收录线索</th><th class="num">涉及账号</th><th class="num">已查画像</th><th>覆盖说明</th></tr></thead><tbody id="brand-rows"></tbody></table></div>
+</section>
+<section class="panel" id="posts">
+  <div class="heading"><h2>逐帖记录</h2><span class="note" id="result-count" aria-live="polite"></span></div>
+  <div class="filters">
+    <label>品牌<select id="brand-filter" class="control"></select></label>
+    <label>市场证据<select id="market-filter" class="control"><option value="">全部</option><option value="墨西哥">墨西哥（已归属）</option><option value="美国西语裔">美国西语裔（已归属）</option><option value="mx-audience">有墨西哥受众数据</option><option value="us-audience">有美国受众数据</option><option value="待核验">目标市场待核验</option></select></label>
+    <label>平台<select id="platform-filter" class="control"></select></label>
+    <label class="query">搜索达人或链接<input class="control" id="query" type="search" placeholder="例如 soy.nestor"></label>
+    <button class="secondary" id="reset" type="button">重置筛选</button>
+  </div>
+  <div id="post-results"></div>
+</section>
+<section class="panel" id="audience">
+  <div class="heading"><h2>达人对照</h2><span class="note">受众国家和语言分别统计，美国受众比例无法推算美国西语裔占比。</span></div>
+  <div id="audience-results"></div>
+</section>
+<section class="panel" id="top">
+  <div class="heading"><h2>播放榜</h2><span class="note">每个平台最多展示 5 条。按已记录播放量排序。</span></div>
+  <div id="ranking"></div>
+</section>
+<section class="panel" id="modash">
+  <div class="heading"><h2>Modash 更新</h2><a href="https://marketer.modash.io/discovery/instagram" target="_blank" rel="noopener">打开 Modash</a></div>
+  <p class="note" style="margin-bottom:12px">导入逐帖 CSV 后，页面按品牌、平台和原帖链接合并数据。导入仅在当前页面生效，合并后可下载 CSV 留存。</p>
+  <div class="toolbar"><label class="file-label">导入逐帖 CSV<input type="file" id="csv" accept=".csv,text/csv"></label><button class="secondary" id="download" type="button">下载当前数据</button><span id="import-status" class="note" role="status"></span></div>
+</section>
+</main>
+<script id="seed" type="application/json">[{"brand":"Open English","platform":"Instagram","creator":"soy.nestor","post_url":"https://www.instagram.com/p/DePeOm8qWgJ/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"726800","creator_followers_approx":"857500","creator_engagement_rate_pct":"0.04","audience_mexico_pct":"40.85","audience_us_pct":"","audience_spanish_pct":"91.49","creator_location":"墨西哥城","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 受众画像已查 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Open English","platform":"Instagram","creator":"angie24urrego","post_url":"https://www.instagram.com/p/DavpSfvRM5A/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"586400","creator_followers_approx":"128200","creator_engagement_rate_pct":"2.35","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Open English","platform":"Instagram","creator":"andresmorenooficial","post_url":"https://www.instagram.com/p/Df0elLwNeQ1/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"19500","creator_followers_approx":"134000","creator_engagement_rate_pct":"3.78","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Open English","platform":"Instagram","creator":"andreseningles","post_url":"https://www.instagram.com/p/CHv-Zc1Hfs3/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"","creator_followers_approx":"1500000","creator_engagement_rate_pct":"0.04","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Open English","platform":"Instagram","creator":"desireealejandraa","post_url":"https://www.instagram.com/p/CxHCi6eOke8/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"","creator_followers_approx":"13700","creator_engagement_rate_pct":"0.43","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Preply","platform":"Instagram","creator":"danibroc","post_url":"https://www.instagram.com/p/DZNhF9nxKuf/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"45200","creator_followers_approx":"293400","creator_engagement_rate_pct":"0.73","audience_mexico_pct":"65.47","audience_us_pct":"6.74","audience_spanish_pct":"73.56","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 受众画像已查 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Preply","platform":"Instagram","creator":"greece.jv","post_url":"https://www.instagram.com/p/DcFJZA3m36e/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"","creator_followers_approx":"15800","creator_engagement_rate_pct":"1.25","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Preply","platform":"Instagram","creator":"thedustinluke","post_url":"https://www.instagram.com/p/DOrC6VGkS4g/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"96300","creator_followers_approx":"505000","creator_engagement_rate_pct":"0.33","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Preply","platform":"Instagram","creator":"ingles_with_annie","post_url":"https://www.instagram.com/p/C3Qkx3ONYAC/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"17700","creator_followers_approx":"340100","creator_engagement_rate_pct":"0.15","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Preply","platform":"Instagram","creator":"soycamiluis","post_url":"https://www.instagram.com/p/DaOmT9yhJx-/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"3100","creator_followers_approx":"91600","creator_engagement_rate_pct":"0.27","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Preply","platform":"Instagram","creator":"katyawanders","post_url":"https://www.instagram.com/p/C43ubXMM4EY/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"11100","creator_followers_approx":"139800","creator_engagement_rate_pct":"0.63","audience_mexico_pct":"","audience_us_pct":"","audience_spanish_pct":"","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"},{"brand":"Cambly","platform":"Instagram","creator":"elenitasilvats","post_url":"https://www.instagram.com/p/CeKLrESFSR0/","published_at":"","observed_at":"2026-12-09","market":"待核验","language":"未识别","cta_type":"待核验","views":"8600","creator_followers_approx":"13100","creator_engagement_rate_pct":"0.85","audience_mexico_pct":"93.87","audience_us_pct":"2.14","audience_spanish_pct":"92.5","creator_location":"","source":"Modash Discovery · Recent collabs","verification_status":"Modash 标记 · 受众画像已查 · 原帖待复核","market_filter_context":"达人所在地为美国或墨西哥 · 达人西语筛选"}]</script>
+<script>
+"use strict";
+const brands = ["51Talk","Open English","Preply","Cambly","EF English Live","Novakid"];
+const recordFields = ["brand","platform","creator","post_url","published_at","observed_at","market","language","content_format","content_theme","cta_type","offer_code","views","likes","comments","creator_followers_approx","creator_engagement_rate_pct","audience_mexico_pct","audience_us_pct","audience_spanish_pct","creator_location","source","verification_status","market_filter_context"];
+const firstRound = {"51Talk":"自有品牌数据待补充","Open English":"首轮筛选 45 个账号，已抽取 5 条原帖线索","Preply":"首轮筛选 11 个账号，已抽取 6 条原帖线索","Cambly":"首轮筛选 1 个账号，已抽取 1 条原帖线索","EF English Live":"首轮条件下未命中","Novakid":"首轮条件下未命中"};
+const byId = (id) => document.getElementById(id);
+const brandFilter = byId("brand-filter"), marketFilter = byId("market-filter"), platformFilter = byId("platform-filter"), query = byId("query");
+const format = new Intl.NumberFormat("zh-CN");
+const escapeText = (value) => String(value ?? "").replace(/[&<>"']/g, (symbol) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[symbol]);
+const knownNumber = (value) => value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+const num = (value) => knownNumber(value) ? format.format(Number(value)) : "—";
+const pct = (value) => knownNumber(value) ? Number(value).toFixed(2) + "%" : "—";
+const account = (row) => row.platform + "/" + row.creator.toLowerCase();
+const profileKnown = (row) => [row.audience_mexico_pct,row.audience_us_pct,row.audience_spanish_pct].some(knownNumber);
+const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") && (() => {
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0,10) === value;
+})();
+const safeUrl = (value) => {
+  try {
+    const url = new URL(value);
+    const allowedHost = ["instagram.com","tiktok.com","youtube.com","youtu.be"].some((host) => url.hostname === host || url.hostname.endsWith("." + host));
+    return ["https:","http:"].includes(url.protocol) && allowedHost && !url.username && !url.password ? url : null;
+  } catch { return null; }
+};
+const key = (row) => {
+  const url = safeUrl(row.post_url);
+  return [row.brand,row.platform,url.hostname.replace(/^(www|m)\./,""),url.pathname.replace(/\/$/,""),
+    url.hostname.endsWith("youtube.com") && url.pathname === "/watch" ? url.searchParams.get("v") : ""].join("|");
+};
+const postLink = (row,label) => '<a href="' + escapeText(safeUrl(row.post_url).href) + '" target="_blank" rel="noopener">' + escapeText(label) + '</a>';
+const empty = (message) => '<p class="empty">' + escapeText(message) + '</p>';
+let records = JSON.parse(byId("seed").textContent);
+
+function fillOptions(select, values, title) {
+  const previous = select.value;
+  select.replaceChildren(new Option(title,""),...values.map((value) => new Option(value,value)));
+  select.value = values.includes(previous) ? previous : "";
+}
+
+function renderOverview() {
+  const observed = records.map((row) => row.observed_at).filter(dateValue).sort().at(-1);
+  const profileCount = new Set(records.filter(profileKnown).map(account)).size;
+  byId("latest-date").textContent = observed ? "最近收录 " + observed + "（北京时间日期）" : "采集日期待补充";
+  const stats = [[records.length,"原帖线索"],[new Set(records.map(account)).size,"涉及达人账号"],[profileCount,"已查受众画像"],[records.filter((row) => dateValue(row.published_at)).length,"有发布日期的线索"]];
+  byId("stats").innerHTML = stats.map(([value,label]) => '<div class="stat"><strong>' + num(value) + '</strong><span>' + label + '</span></div>').join("");
+  byId("coverage").textContent = "当前收录来自 Modash 品牌合作线索。受众数据属于达人画像，逐帖发布日期、推广市场与合作披露以原帖复核为准。";
+  byId("brand-rows").innerHTML = brands.map((brand) => {
+    const rows = records.filter((row) => row.brand === brand);
+    return '<tr><td><strong>' + brand + '</strong></td><td><span class="bar" style="--count:' + Math.min(rows.length,14) + '"></span>' + num(rows.length) + '</td><td class="num">' + num(new Set(rows.map(account)).size) + '</td><td class="num">' + num(new Set(rows.filter(profileKnown).map(account)).size) + '</td><td>' + firstRound[brand] + '</td></tr>';
+  }).join("");
+}
+
+function matchesMarket(row, selected) {
+  if (selected === "mx-audience") return knownNumber(row.audience_mexico_pct);
+  if (selected === "us-audience") return knownNumber(row.audience_us_pct);
+  return !selected || (row.market || "待核验") === selected;
+}
+
+function renderFiltered() {
+  const term = query.value.trim().toLowerCase().replace(/^@/,"");
+  const rows = records.filter((row) =>
+    (!brandFilter.value || row.brand === brandFilter.value) &&
+    (!platformFilter.value || row.platform === platformFilter.value) &&
+    matchesMarket(row,marketFilter.value) &&
+    (!term || [row.creator,row.post_url].some((value) => value.toLowerCase().includes(term))));
+  rows.sort((left,right) => (right.published_at || "").localeCompare(left.published_at || "") ||
+    (right.observed_at || "").localeCompare(left.observed_at || ""));
+  byId("result-count").textContent = rows.length + " / " + records.length + " 条线索";
+  byId("post-results").innerHTML = rows.length ? '<div class="scroll"><table><thead><tr><th>发布日期</th><th>品牌 / 达人</th><th>平台 / 原帖</th><th>市场 / CTA</th><th class="num">播放量</th><th>数据来源 / 核验状态</th></tr></thead><tbody>' + rows.map((row) =>
+    '<tr><td>' + escapeText(row.published_at || "待核验") + '<small>收录 ' + escapeText(row.observed_at || "—") + '</small></td><td><strong>' + escapeText(row.brand) + '</strong><small>@' + escapeText(row.creator) + '</small></td><td>' + escapeText(row.platform) + '<small>' + postLink(row,"查看原帖 ↗") + '</small></td><td><span class="tag">' + escapeText(row.market || "待核验") + '</span><small>' + escapeText([row.cta_type || "CTA 待核验",row.offer_code].filter(Boolean).join(" · ")) + '</small></td><td class="num">' + num(row.views) + '</td><td>' + escapeText(row.source || "逐帖 CSV") + '<small>' + escapeText(row.verification_status || "待核验") + '</small></td></tr>'
+  ).join("") + '</tbody></table></div>' : empty("当前筛选条件下没有记录。");
+  renderAudience(rows);
+  renderRanking(rows);
+}
+
+function renderAudience(rows) {
+  const profiles = new Map();
+  rows.forEach((row) => {
+    const id = account(row), previous = profiles.get(id);
+    if (!previous) profiles.set(id,{row,brands:new Set([row.brand])});
+    else {
+      previous.brands.add(row.brand);
+      if (profileKnown(row) && !profileKnown(previous.row)) previous.row = row;
+    }
+  });
+  const sorted = [...profiles.values()].sort((left,right) => Number(profileKnown(right.row)) - Number(profileKnown(left.row)));
+  byId("audience-results").innerHTML = sorted.length ? '<div class="scroll"><table><thead><tr><th>达人 / 平台</th><th>涉及品牌</th><th class="num">粉丝（约）</th><th class="num">账号互动率</th><th class="num">墨西哥受众</th><th class="num">美国受众</th><th class="num">西语受众</th></tr></thead><tbody>' + sorted.map(({row,brands: seen}) =>
+    '<tr><td><strong>@' + escapeText(row.creator) + '</strong><small>' + escapeText([row.platform,row.creator_location].filter(Boolean).join(" · ")) + '</small></td><td>' + escapeText([...seen].join("、")) + '</td><td class="num">' + num(row.creator_followers_approx) + '</td><td class="num">' + pct(row.creator_engagement_rate_pct) + '</td><td class="num">' + pct(row.audience_mexico_pct) + '</td><td class="num">' + pct(row.audience_us_pct) + '</td><td class="num">' + pct(row.audience_spanish_pct) + '</td></tr>'
+  ).join("") + '</tbody></table></div>' : empty("当前筛选条件下没有达人记录。");
+}
+
+function renderRanking(rows) {
+  const result = byId("ranking");
+  const available = rows.filter((row) => knownNumber(row.views));
+  if (!available.length) {
+    result.innerHTML = empty("当前筛选条件下暂无播放数据。");
+    return;
+  }
+  const periods = [...new Set(available.filter((row) => dateValue(row.published_at)).map((row) => row.published_at.slice(0,7)))].sort().reverse();
+  const selected = byId("rank-period")?.value || "";
+  result.innerHTML = '<label style="max-width:230px">发布月份<select id="rank-period" class="control"></select></label><p class="note" style="margin:7px 0">未知发布日期的原帖仅进入全样本榜。</p><div id="rank-tables"></div>';
+  const period = byId("rank-period");
+  fillOptions(period,periods,"全样本");
+  if (periods.includes(selected)) period.value = selected;
+  const paint = () => {
+    const scoped = available.filter((row) => !period.value || row.published_at?.startsWith(period.value));
+    byId("rank-tables").innerHTML = [...new Set(scoped.map((row) => row.platform))].map((platform) =>
+      '<h3 class="sub">' + escapeText(platform) + ' TOP 5</h3><div class="scroll"><table><thead><tr><th>品牌</th><th>达人</th><th class="num">播放量（约）</th><th>原帖</th></tr></thead><tbody>' +
+      scoped.filter((row) => row.platform === platform).sort((left,right) => Number(right.views) - Number(left.views)).slice(0,5).map((row) => '<tr><td>' + escapeText(row.brand) + '</td><td>@' + escapeText(row.creator) + '</td><td class="num metric">' + num(row.views) + '</td><td>' + postLink(row,"查看原帖 ↗") + '</td></tr>').join("") + '</tbody></table></div>'
+    ).join("");
+  };
+  period.addEventListener("change",paint);
+  paint();
+}
+
+function parseCsv(content) {
+  const rows = [];
+  let row = [], field = "", quoted = false, closedQuote = false;
+  for (let index = 0; index < content.length; index++) {
+    const character = content[index];
+    if (quoted) {
+      if (character === '"' && content[index + 1] === '"') { field += '"'; index++; }
+      else if (character === '"') { quoted = false; closedQuote = true; }
+      else field += character;
+    } else if (character === "," || character === "\n" || character === "\r") {
+      row.push(field.trim()); field = ""; closedQuote = false;
+      if (character !== ",") {
+        if (character === "\r" && content[index + 1] === "\n") index++;
+        if (row.some(Boolean)) rows.push(row);
+        row = [];
+      }
+    } else if (character === '"' && field === "" && !closedQuote) quoted = true;
+    else if (closedQuote || character === '"') throw new Error("CSV 引号格式无效。");
+    else field += character;
+  }
+  if (quoted) throw new Error("CSV 存在未闭合的引号。");
+  row.push(field.trim());
+  if (row.some(Boolean)) rows.push(row);
+  return rows;
+}
+
+function importRows(content) {
+  const aliases = {"品牌":"brand","平台":"platform","达人":"creator","账号":"creator","username":"creator","handle":"creator","原帖链接":"post_url","post url":"post_url","发布日期":"published_at","播放量":"views","来源":"source","市场":"market"};
+  const rows = parseCsv(content.replace(/^\uFEFF/,""));
+  const headers = rows.shift()?.map((value) => aliases[value.toLowerCase()] || value.toLowerCase()) || [];
+  if (!rows.length || !["brand","platform","creator","post_url"].every((name) => headers.includes(name))) throw new Error("文件需包含记录及品牌、平台、达人、原帖链接四列。");
+  if (new Set(headers).size !== headers.length) throw new Error("文件中有重复列名。");
+  return rows.map((cells,index) => {
+    if (cells.length !== headers.length) throw new Error("第 " + (index + 1) + " 条记录的列数不匹配。");
+    const row = Object.fromEntries(headers.map((field,position) => [field,cells[position]]).filter(([field]) => recordFields.includes(field)));
+    row.brand = brands.find((brand) => brand.toLowerCase() === row.brand.toLowerCase());
+    row.platform = ["Instagram","TikTok","YouTube"].find((platform) => platform.toLowerCase() === row.platform.toLowerCase());
+    row.creator = row.creator.replace(/^@/,"");
+    if (!row.brand || !row.platform || !row.creator || !safeUrl(row.post_url)) throw new Error("第 " + (index + 1) + " 条记录的品牌、平台、达人或链接无效。");
+    for (const field of ["published_at","observed_at"]) {
+      if (row[field] && !dateValue(row[field])) throw new Error("第 " + (index + 1) + " 条记录日期需为 YYYY-MM-DD。");
+    }
+    row.market = {"mexico":"墨西哥","méxico":"墨西哥","mx":"墨西哥","us-hispanic":"美国西语裔"}[(row.market || "").toLowerCase()] || row.market || "";
+    if (row.market && !["墨西哥","美国西语裔","待核验"].includes(row.market)) row.market = "待核验";
+    return row;
+  });
+}
+
+function render() {
+  fillOptions(brandFilter,brands,"全部品牌");
+  fillOptions(platformFilter,[...new Set(records.map((row) => row.platform))],"全部平台");
+  renderOverview();
+  renderFiltered();
+}
+
+for (const field of [brandFilter,marketFilter,platformFilter,query]) field.addEventListener("input",renderFiltered);
+byId("reset").addEventListener("click",() => {
+  for (const field of [brandFilter,marketFilter,platformFilter,query]) field.value = "";
+  renderFiltered();
+});
+byId("csv").addEventListener("change",async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const status = byId("import-status");
+  try {
+    const imported = importRows(await file.text());
+    const merged = new Map(records.map((row) => [key(row),row]));
+    for (const row of imported) {
+      const id = key(row);
+      const previous = merged.get(id);
+      const filled = Object.fromEntries(Object.entries(row).filter(([,value]) => value !== ""));
+      merged.set(id,{...previous,...filled});
+    }
+    records = [...merged.values()];
+    status.classList.remove("error");
+    status.textContent = "已合并 " + imported.length + " 条，当前共 " + records.length + " 条。";
+    render();
+  } catch (error) {
+    status.classList.add("error");
+    status.textContent = "导入失败：" + error.message;
+  } finally { event.target.value = ""; }
+});
+byId("download").addEventListener("click",() => {
+  const cell = (value) => {
+    const raw = String(value ?? "");
+    const text = /^[=+\-@\t\r\n]/.test(raw) ? "'" + raw : raw;
+    return '"' + text.replaceAll('"','""') + '"';
+  };
+  const data = [recordFields.join(","),...records.map((row) => recordFields.map((field) => cell(row[field])).join(","))].join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF",data],{type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "latam-kol-posts.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+render();
+</script>
+</body>
+</html>
