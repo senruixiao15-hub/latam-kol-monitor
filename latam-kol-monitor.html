@@ -25,10 +25,10 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
   <div class="wrap hero"><h1>拉美竞品 KOL 监测</h1><p>对照竞品达人合作，查看原帖、播放表现和受众画像。</p><div class="scope"><span>美国西语裔</span><span>墨西哥</span><span>Instagram 与 YouTube</span></div></div>
 </header>
 <nav aria-label="看板导航"><div class="wrap">
-<a href="#reports">周报与月报</a><a href="#latest">最新变化</a><a href="#brands">品牌对照</a><a href="#strategy">竞品打法分析</a><a href="#posts">逐帖记录</a><a href="#audience">达人对照</a><a href="#monthly-kol">月度 KOL 规模</a><a href="#top">播放榜</a><a href="#modash">Modash 更新</a>
+<a href="#reports">周报与月报</a><a href="#latest">最新变化</a><a href="#brands">品牌对照</a><a href="#strategy">竞品打法分析</a><a href="#posts">逐帖记录</a><a href="#monthly-kol">月度 KOL 规模</a><a href="#top">播放榜</a><a href="#modash">Modash 更新</a>
 </div></nav>
 <main class="wrap">
-<section class="panel" id="reports"><div class="heading"><h2>周报与月报</h2><span class="note">基于看板已收录原帖</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px"><article><h3>周报 · 11 月 30 日–12 月 6 日</h3><p>Preply 有 2 条 YouTube 推广，来自同一频道 DigitalDriftCo。内容都把「可自选导师」放进与 Cambly 的价格和排课对比，用首课五折佣金链接承接。视频为英语，美国西语裔触达尚无数据。</p></article><article><h3>月报 · 2026 年 11 月</h3><p>已收录 8 条、8 个账号。Open English 和 Preply 各 3 条。前者用足球、试镜和语法微课展示学英语的实际场景，后者用词汇教学带出导师和首课优惠。Duolingo 用西语歌曲做品牌曝光，Harmon Hall 借 Buen Fin 做共创短剧。</p><p><strong>51Talk 可测试</strong> 用同一试听入口比较「真实课堂片段」和「孩子用英语的情景短剧」，跟踪有效预约和到课。</p></article></div><p class="note">按原帖发布日期统计。未收录的内容不代表品牌没有开展合作。</p></section>
+<section class="panel" id="reports"><div class="heading"><h2>周报与月报</h2><span class="note">看这段时间竞品找谁拍、拍了什么</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px"><article><h3>周报 · 11 月 30 日–12 月 6 日</h3><p>上周找到 Preply 的两条推广视频，都是 DigitalDriftCo 发的。博主把它和 Cambly 放在一起比价格和上课时间，重点讲 Preply 可以自己挑老师，视频简介里还放了首课五折链接。两条视频都是英语，目前不知道有多少美国西语裔用户看到了。</p></article><article><h3>月报 · 2026 年 11 月</h3><p>11 月找到 8 个账号发的 8 条帖子。Open English 和 Preply 各 3 条。Open English 拍足球、试镜和生活里的语法小课，让人想到自己什么时候会用上英语。Preply 先教几个单词，再告诉观众去哪找老师、怎么领首课优惠。Duolingo 找达人做了一首西语歌，Harmon Hall 则和达人拍短剧宣传墨西哥购物节 Buen Fin。</p><p><strong>51Talk 可以试什么</strong> 拍一条真实课堂、一条孩子在生活中用英语的短剧。两条用同一个试听入口，看看哪条带来更多有效预约和实际到课。</p></article></div><p class="note">按原帖发布日期统计。未收录的内容不代表品牌没有开展合作。</p></section>
 <section class="panel" id="latest">
   <div class="heading"><h2>最新变化</h2><span class="note" id="latest-date"></span></div>
   <div class="stats" id="stats"></div>
@@ -36,7 +36,7 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
 </section>
 <section class="panel" id="brands">
   <div class="heading"><h2>品牌对照</h2><span class="note">含放宽筛选后的新增记录；目标市场证据待核验的帖子单独标记</span></div>
-  <div class="scroll"><table><thead><tr><th>品牌</th><th>已收录线索</th><th class="num">涉及账号</th><th class="num">已查画像</th><th>覆盖说明</th></tr></thead><tbody id="brand-rows"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>品牌</th><th>已收录帖子</th><th class="num">涉及账号</th><th class="num">已查画像</th><th>覆盖说明</th></tr></thead><tbody id="brand-rows"></tbody></table></div>
 </section>
 <section class="panel" id="strategy" aria-labelledby="strategy-title">
   <div class="heading"><h2 id="strategy-title">竞品打法分析</h2><span class="note">2026 年 12 月 11 日 · 第一期</span></div>
@@ -54,7 +54,7 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
     <li><strong>美国西语裔</strong>拍孩子在学校自我介绍、参加课外活动或和同学聊天的家庭情景短剧，接同一个试听入口。</li>
     <li><strong>效果复盘</strong>为每位达人分配独立追踪链接，比较两种素材的播放、有效预约和实际到课。</li>
   </ul>
-  <p class="note notice">本期参考看板收录的 30 条线索，以 Instagram 为主，含少量 YouTube 和历史帖子。核心卖点归纳自公开达人帖。样本覆盖因品牌而异。</p>
+  <p class="note notice">本期参考看板收录的 30 条帖子，以 Instagram 为主，含少量 YouTube 和历史帖子。核心卖点归纳自公开达人帖。样本覆盖因品牌而异。</p>
 </section>
 <section class="panel" id="posts">
   <div class="heading"><h2>逐帖记录</h2><span class="note" id="result-count" aria-live="polite"></span></div>
@@ -66,11 +66,7 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
     <label class="query">搜索达人或链接<input class="control" id="query" type="search" placeholder="例如 soy.nestor"></label>
     <button class="secondary" id="reset" type="button">重置筛选</button>
   </div>
-  <div id="post-results"></div>
-</section>
-<section class="panel" id="audience">
-  <div class="heading"><h2>达人对照</h2><span class="note">本次补录的粉丝与订阅数来自 Modash（2026-12-11）。受众国家和语言分别统计，美国受众比例无法推算美国西语裔占比。</span></div>
-  <div id="audience-results"></div>
+  <p class="note">平均播放量按同一平台账号在看板中已有播放数据的帖子计算，括号标出样本数。表格可左右滑动。</p><div id="post-results"></div>
 </section>
 <section class="panel" id="monthly-kol"><div class="heading"><h2>品牌月度 KOL 规模</h2><label>月份<select class="control" id="kol-month"></select></label></div><p class="note">同一品牌同一月内按平台账号去重。按最近已知粉丝或订阅数分档，缺少数字的账号单列说明。</p><p class="note" style="margin:12px 0"><span style="color:#174e3b">■</span> Mega ≥100 万　<span style="color:#28866b">■</span> Macro 50–&lt;100 万　<span style="color:#567ab2">■</span> Micro 10–&lt;50 万　<span style="color:#a46b29">■</span> Nano &lt;10 万</p><div id="kol-chart" aria-live="polite"></div></section>
 <section class="panel" id="top">
@@ -88,11 +84,11 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
 "use strict";
 const brands = ["51Talk","Open English","Preply","Cambly","EF English Live","Novakid","Lingokids","Duolingo","Harmon Hall"];
 const recordFields = ["brand","platform","creator","post_url","published_at","observed_at","market","language","content_format","content_theme","cta_type","offer_code","views","likes","comments","creator_followers_approx","creator_engagement_rate_pct","audience_mexico_pct","audience_us_pct","audience_spanish_pct","creator_location","source","verification_status","market_filter_context"];
-const firstRound = {"51Talk":"自有品牌数据待补充","Open English":"已补查 Modash 品牌合作结果，2026 年逐账号历史仍在核查","Preply":"首轮筛选 11 个账号，已抽取 6 条原帖线索","Cambly":"有历史帖，本轮未核实 2026 年目标市场合作","EF English Live":"暂未核实目标市场原帖","Novakid":"已补录西语推广原帖，目标市场待核验","Lingokids":"西语版推广","Duolingo":"韩语、国际象棋与连胜活动","Harmon Hall":"品牌广告与 Buen Fin 共创"};
+const firstRound = {"51Talk":"自有品牌数据待补充","Open English":"已补查 Modash 品牌合作结果，2026 年逐账号历史仍在核查","Preply":"首轮筛选 11 个账号，已抽取 6 条帖子","Cambly":"有历史帖，本轮未核实 2026 年目标市场合作","EF English Live":"暂未核实目标市场原帖","Novakid":"已补录西语推广原帖，目标市场待核验","Lingokids":"西语版推广","Duolingo":"韩语、国际象棋与连胜活动","Harmon Hall":"品牌广告与 Buen Fin 共创"};
 const byId = (id) => document.getElementById(id);
 const brandFilter = byId("brand-filter"), marketFilter = byId("market-filter"), platformFilter = byId("platform-filter"), query = byId("query");
 const yearFilter = byId("year-filter");
-recordFields.push("content_summary","collaboration_evidence");
+recordFields.push("content_summary","collaboration_evidence","creator_bio");
 const format = new Intl.NumberFormat("zh-CN");
 const escapeText = (value) => String(value ?? "").replace(/[&<>"']/g, (symbol) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[symbol]);
 const knownNumber = (value) => value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
@@ -179,9 +175,9 @@ function renderOverview() {
   const observed = records.map((row) => row.observed_at).filter(dateValue).sort().at(-1);
   const profileCount = new Set(records.filter(profileKnown).map(account)).size;
   byId("latest-date").textContent = observed ? "最近收录 " + observed + "（北京时间日期）" : "采集日期待补充";
-  const stats = [[records.length,"原帖线索"],[new Set(records.map(account)).size,"涉及达人账号"],[profileCount,"已查受众画像"],[records.filter((row) => dateValue(row.published_at)).length,"有发布日期的线索"]];
+  const stats = [[records.length,"帖子"],[new Set(records.map(account)).size,"涉及的达人账号"],[profileCount,"有粉丝地区或语言数据的账号"],[records.filter((row) => dateValue(row.published_at)).length,"知道发布日期的帖子"]];
   byId("stats").innerHTML = stats.map(([value,label]) => '<div class="stat"><strong>' + num(value) + '</strong><span>' + label + '</span></div>').join("");
-  byId("coverage").textContent = "当前收录来自 Modash 品牌合作线索和公开逐帖核验。受众数据属于达人画像，逐帖发布日期、推广市场与合作披露以原帖复核为准。";
+  byId("coverage").textContent = "这里汇总了从 Modash 和公开平台找到的推广帖子。每条帖子都可以点开看原文，查到的信息会标在表里。";
   byId("brand-rows").innerHTML = brands.map((brand) => {
     const rows = records.filter((row) => row.brand === brand);
     return '<tr><td><strong>' + brand + '</strong></td><td><span class="bar" style="--count:' + Math.min(rows.length,14) + '"></span>' + num(rows.length) + '</td><td class="num">' + num(new Set(rows.map(account)).size) + '</td><td class="num">' + num(new Set(rows.filter(profileKnown).map(account)).size) + '</td><td>' + firstRound[brand] + '</td></tr>';
@@ -194,7 +190,18 @@ function matchesMarket(row, selected) {
   return !selected || (row.market || "待核验") === selected;
 }
 
+const creatorIntros = {"digitaldriftco":"做语言学习平台对比的 YouTube 频道。","soy.nestor":"这次合作以影视明星采访经历切入。","paisa":"这次合作用英语试镜失利拍情景短剧。","andresmorenooficial":"这次合作用生活场景讲英语语法。","elizagarcia02":"这次合作用足球情景讲英语沟通。","mundounicorniomx":"墨西哥亲子内容账号。","islasvlogs":"这次合作用墨西哥城街头情景拍短剧。","diann_bp":"这次合作分享 BTS 观演技巧。","andrearojas1996":"这次合作分享用韩语备战 BTS 演唱会的经历。","mamaconarte":"分享育儿内容的亲子账号。","caminemoshomeschool":"分享家庭教育和在家学习的账号。"};
 function renderFiltered() {
+  const profiles = new Map();
+  for (const r of [...records].sort((a,b) => (a.observed_at || '').localeCompare(b.observed_at || ''))) {
+    const id = account(r);
+    if (!profiles.has(id)) profiles.set(id, {posts: new Map()});
+    const p = profiles.get(id);
+    if (knownMetric(r.creator_followers_approx)) p.followers = r.creator_followers_approx;
+    if (knownMetric(r.creator_engagement_rate_pct)) p.rate = r.creator_engagement_rate_pct;
+    if (r.creator_bio) p.bio = r.creator_bio;
+    if (knownMetric(r.views)) p.posts.set(key({...r,brand:''}), Number(r.views));
+  }
   const term = query.value.trim().toLowerCase().replace(/^@/,"");
   const rows = records.filter((row) =>
     (!brandFilter.value || row.brand === brandFilter.value) &&
@@ -206,28 +213,14 @@ function renderFiltered() {
     (!term || [row.creator,row.post_url].some((value) => value.toLowerCase().includes(term))));
   rows.sort((left,right) => (right.published_at || "").localeCompare(left.published_at || "") ||
     (right.observed_at || "").localeCompare(left.observed_at || ""));
-  byId("result-count").textContent = rows.length + " / " + records.length + " 条线索";
-  byId("post-results").innerHTML = rows.length ? '<div class="scroll"><table><thead><tr><th>发布日期</th><th>品牌 / 达人</th><th>平台 / 原帖</th><th>发了什么 / 怎么介绍产品</th><th>市场 / CTA</th><th class="num">帖子数据</th><th>数据来源 / 核验状态</th></tr></thead><tbody>' + rows.map((row) =>
-    '<tr><td>' + escapeText(row.published_at || "待核验") + '<small>收录 ' + escapeText(row.observed_at || "—") + '</small></td><td><strong>' + escapeText(row.brand) + '</strong><small>@' + escapeText(row.creator) + '</small>' + (knownMetric(row.creator_followers_approx) ? '<small>' + (row.platform === 'YouTube' ? '订阅 ' : '粉丝 ') + num(row.creator_followers_approx) + '</small>' : '') + (knownMetric(row.creator_engagement_rate_pct) ? '<small>账号互动率 ' + pct(row.creator_engagement_rate_pct) + '</small>' : '') + '</td><td>' + escapeText(row.platform) + '<small>' + postLink(row,"查看原帖 ↗") + '</small></td><td style="min-width:240px">' + escapeText(row.content_summary || "内容待核验") + '</td><td>' + (row.market && row.market !== "待核验" ? '<span class="tag">' + escapeText(row.market) + '</span>' : "") + '<small>' + escapeText([row.cta_type || "CTA 待核验",row.offer_code].filter(Boolean).join(" · ")) + '</small></td><td class="num">' + '播放 ' + num(row.views) + '<small>点赞 ' + num(row.likes) + '</small><small>评论 ' + num(row.comments) + '</small></td><td>' + escapeText(row.source || "逐帖 CSV") + '<small>' + escapeText(row.verification_status || "待核验") + '</small><small>' + escapeText(row.collaboration_evidence || "") + '</small></td></tr>'
-  ).join("") + '</tbody></table></div>' : empty("当前筛选条件下没有记录。");
-  renderAudience(rows);
+  byId("result-count").textContent = rows.length + " / " + records.length + " 条帖子";
+  byId("post-results").innerHTML = rows.length ? '<div class="scroll"><table><thead><tr><th>发布日期</th><th>品牌 / 达人</th><th>KOL 简介</th><th class="num">粉丝 / 订阅</th><th class="num">账号互动率</th><th class="num">平均播放量</th><th>平台 / 原帖</th><th>发了什么 / 怎么介绍产品</th><th>市场 / CTA</th><th class="num">帖子数据</th><th>数据来源 / 核验状态</th></tr></thead><tbody>' + rows.map((row) => {
+    const p = profiles.get(account(row));
+    const count = p.posts.size;
+    const mean = count ? num(Math.round([...p.posts.values()].reduce((sum, n) => sum + n, 0) / count)) + '<small>（' + count + ' 条）</small>' : '—';
+    return '<tr><td>' + escapeText(row.published_at || "待核验") + '<small>收录 ' + escapeText(row.observed_at || "—") + '</small></td><td><strong>' + escapeText(row.brand) + '</strong><small>@' + escapeText(row.creator) + '</small>' + '</td><td style="min-width:140px">' + escapeText(p.bio || creatorIntros[row.creator.toLowerCase()] || "—") + '</td><td class="num">' + num(p.followers) + '</td><td class="num">' + pct(p.rate) + '</td><td class="num">' + mean + '</td><td>' + escapeText(row.platform) + '<small>' + postLink(row,"查看原帖 ↗") + '</small></td><td style="min-width:240px">' + escapeText(row.content_summary || "内容待核验") + '</td><td>' + (row.market && row.market !== "待核验" ? '<span class="tag">' + escapeText(row.market) + '</span>' : "") + '<small>' + escapeText([row.cta_type || "CTA 待核验",row.offer_code].filter(Boolean).join(" · ")) + '</small></td><td class="num">' + '播放 ' + num(row.views) + '<small>点赞 ' + num(row.likes) + '</small><small>评论 ' + num(row.comments) + '</small></td><td>' + escapeText(row.source || "逐帖 CSV") + '<small>' + escapeText(row.verification_status || "待核验") + '</small><small>' + escapeText(row.collaboration_evidence || "") + '</small></td></tr>';
+  }).join("") + '</tbody></table></div>' : empty("当前筛选条件下没有记录。");
   renderRanking(rows);
-}
-
-function renderAudience(rows) {
-  const profiles = new Map();
-  rows.forEach((row) => {
-    const id = account(row), previous = profiles.get(id);
-    if (!previous) profiles.set(id,{row,brands:new Set([row.brand])});
-    else {
-      previous.brands.add(row.brand);
-      if (profileKnown(row) && !profileKnown(previous.row)) previous.row = row;
-    }
-  });
-  const sorted = [...profiles.values()].sort((left,right) => Number(profileKnown(right.row)) - Number(profileKnown(left.row)));
-  byId("audience-results").innerHTML = sorted.length ? '<div class="scroll"><table><thead><tr><th>达人 / 平台</th><th>涉及品牌</th><th class="num">粉丝 / 订阅（约）</th><th class="num">账号互动率</th><th class="num">墨西哥受众</th><th class="num">美国受众</th><th class="num">西语受众</th></tr></thead><tbody>' + sorted.map(({row,brands: seen}) =>
-    '<tr><td><strong>@' + escapeText(row.creator) + '</strong><small>' + escapeText([row.platform,row.creator_location].filter(Boolean).join(" · ")) + '</small></td><td>' + escapeText([...seen].join("、")) + '</td><td class="num">' + num(row.creator_followers_approx) + '</td><td class="num">' + pct(row.creator_engagement_rate_pct) + '</td><td class="num">' + pct(row.audience_mexico_pct) + '</td><td class="num">' + pct(row.audience_us_pct) + '</td><td class="num">' + pct(row.audience_spanish_pct) + '</td></tr>'
-  ).join("") + '</tbody></table></div>' : empty("当前筛选条件下没有达人记录。");
 }
 
 function renderRanking(rows) {
