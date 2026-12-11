@@ -25,9 +25,10 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
   <div class="wrap hero"><h1>拉美竞品 KOL 监测</h1><p>对照竞品达人合作，查看原帖、播放表现和受众画像。</p><div class="scope"><span>美国西语裔</span><span>墨西哥</span><span>Instagram 与 YouTube</span></div></div>
 </header>
 <nav aria-label="看板导航"><div class="wrap">
-<a href="#latest">最新变化</a><a href="#brands">品牌对照</a><a href="#strategy">竞品打法分析</a><a href="#posts">逐帖记录</a><a href="#audience">达人对照</a><a href="#top">播放榜</a><a href="#modash">Modash 更新</a>
+<a href="#reports">周报与月报</a><a href="#latest">最新变化</a><a href="#brands">品牌对照</a><a href="#strategy">竞品打法分析</a><a href="#posts">逐帖记录</a><a href="#audience">达人对照</a><a href="#monthly-kol">月度 KOL 规模</a><a href="#top">播放榜</a><a href="#modash">Modash 更新</a>
 </div></nav>
 <main class="wrap">
+<section class="panel" id="reports"><div class="heading"><h2>周报与月报</h2><span class="note">基于看板已收录原帖</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px"><article><h3>周报 · 11 月 30 日–12 月 6 日</h3><p>Preply 有 2 条 YouTube 推广，来自同一频道 DigitalDriftCo。内容都把「可自选导师」放进与 Cambly 的价格和排课对比，用首课五折佣金链接承接。视频为英语，美国西语裔触达尚无数据。</p></article><article><h3>月报 · 2026 年 11 月</h3><p>已收录 8 条、8 个账号。Open English 和 Preply 各 3 条。前者用足球、试镜和语法微课展示学英语的实际场景，后者用词汇教学带出导师和首课优惠。Duolingo 用西语歌曲做品牌曝光，Harmon Hall 借 Buen Fin 做共创短剧。</p><p><strong>51Talk 可测试</strong> 用同一试听入口比较「真实课堂片段」和「孩子用英语的情景短剧」，跟踪有效预约和到课。</p></article></div><p class="note">按原帖发布日期统计。未收录的内容不代表品牌没有开展合作。</p></section>
 <section class="panel" id="latest">
   <div class="heading"><h2>最新变化</h2><span class="note" id="latest-date"></span></div>
   <div class="stats" id="stats"></div>
@@ -71,6 +72,7 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
   <div class="heading"><h2>达人对照</h2><span class="note">本次补录的粉丝与订阅数来自 Modash（2026-12-11）。受众国家和语言分别统计，美国受众比例无法推算美国西语裔占比。</span></div>
   <div id="audience-results"></div>
 </section>
+<section class="panel" id="monthly-kol"><div class="heading"><h2>品牌月度 KOL 规模</h2><label>月份<select class="control" id="kol-month"></select></label></div><p class="note">同一品牌同一月内按平台账号去重。按最近已知粉丝或订阅数分档，缺少数字的账号单列说明。</p><p class="note" style="margin:12px 0"><span style="color:#174e3b">■</span> Mega ≥100 万　<span style="color:#28866b">■</span> Macro 50–&lt;100 万　<span style="color:#567ab2">■</span> Micro 10–&lt;50 万　<span style="color:#a46b29">■</span> Nano &lt;10 万</p><div id="kol-chart" aria-live="polite"></div></section>
 <section class="panel" id="top">
   <div class="heading"><h2>播放榜</h2><span class="note">每个平台最多展示 5 条。按已记录播放量排序。</span></div>
   <div id="ranking"></div>
@@ -124,6 +126,55 @@ function fillOptions(select, values, title) {
   select.value = values.includes(previous) ? previous : "";
 }
 
+
+const knownMetric = (value) => value != null && String(value).trim() !== '' && knownNumber(value);
+const tiers = [1000000, 500000, 100000, 0];
+const tierNames = ['Mega', 'Macro', 'Micro', 'Nano'];
+const tierColors = ['#174e3b', '#28866b', '#567ab2', '#a46b29'];
+function monthlyCreators(month) {
+  const counts = new Map(brands.map(brand => [brand, [0, 0, 0, 0, 0]]));
+  const profiles = new Map();
+  for (const row of records.filter(r => knownMetric(r.creator_followers_approx)).sort((a,b) => (a.observed_at || '').localeCompare(b.observed_at || ''))) {
+    profiles.set(account(row), Number(row.creator_followers_approx));
+  }
+  const seen = new Set();
+  for (const row of records) {
+    if (!row.published_at?.startsWith(month + '-') || !counts.has(row.brand)) continue;
+    const id = account(row);
+    const key = row.brand + '/' + id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const tier = tiers.findIndex(minimum => profiles.get(id) >= minimum);
+    counts.get(row.brand)[tier < 0 ? 4 : tier]++;
+  }
+  return counts;
+}
+function renderMonthlyChart() {
+  const select = byId('kol-month');
+  const month = select.value;
+  const chart = byId('kol-chart');
+  if (!month) { chart.innerHTML = empty('暂无可按月统计的原帖。'); return; }
+  const counts = monthlyCreators(month);
+  const scale = Math.max(1, ...Array.from(counts.values(), values => values.slice(0,4).reduce((a,b)=>a+b,0)));
+  chart.innerHTML = Array.from(counts, ([brand, values]) => {
+    const segments = values.slice(0,4).map((count,i) => count ? '<span title="' + tierNames[i] + ' ' + count + '" style="display:inline-grid;place-items:center;background:' + tierColors[i] + ';color:#fff;width:' + (100*count/scale) + '%">' + count + '</span>' : '').join('');
+    const detail = tierNames.map((tier,i) => tier + ' ' + values[i]).join('，') + '，缺粉丝数据 ' + values[4];
+    return '<div style="display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;margin:9px 0"><strong>' + escapeText(brand) + '</strong><div><div aria-label="' + detail + '" role="img" style="background:#eef3ef;display:flex;border-radius:4px;overflow:hidden;min-height:25px">' + segments + '</div><small>' + detail + '</small></div></div>';
+  }).join('');
+}
+function refreshMonthlyChart() {
+  const select = byId('kol-month');
+  const previous = select.value;
+  const present = new Date().toLocaleDateString('sv-SE', {timeZone:'Asia/Shanghai'}).slice(0,7);
+  const available = records.filter(r => dateValue(r.published_at)).map(r => r.published_at.slice(0,7));
+  const years = [...new Set([present.slice(0,4), ...available.map(m=>m.slice(0,4))])].sort().reverse();
+  const months = years.flatMap(year => Array.from({length:12}, (_,i) => year + '-' + String(12-i).padStart(2,'0'))).filter(m=>m<=present);
+  select.replaceChildren(...months.map(month => new Option(month,month)));
+  select.value = months.includes(previous) ? previous : available.filter(m=>m<=present).sort().at(-1) || months[0] || '';
+  renderMonthlyChart();
+}
+byId('kol-month').addEventListener('change', renderMonthlyChart);
+
 function renderOverview() {
   const observed = records.map((row) => row.observed_at).filter(dateValue).sort().at(-1);
   const profileCount = new Set(records.filter(profileKnown).map(account)).size;
@@ -156,8 +207,8 @@ function renderFiltered() {
   rows.sort((left,right) => (right.published_at || "").localeCompare(left.published_at || "") ||
     (right.observed_at || "").localeCompare(left.observed_at || ""));
   byId("result-count").textContent = rows.length + " / " + records.length + " 条线索";
-  byId("post-results").innerHTML = rows.length ? '<div class="scroll"><table><thead><tr><th>发布日期</th><th>品牌 / 达人</th><th>平台 / 原帖</th><th>发了什么 / 怎么介绍产品</th><th>市场 / CTA</th><th class="num">播放量</th><th>数据来源 / 核验状态</th></tr></thead><tbody>' + rows.map((row) =>
-    '<tr><td>' + escapeText(row.published_at || "待核验") + '<small>收录 ' + escapeText(row.observed_at || "—") + '</small></td><td><strong>' + escapeText(row.brand) + '</strong><small>@' + escapeText(row.creator) + '</small></td><td>' + escapeText(row.platform) + '<small>' + postLink(row,"查看原帖 ↗") + '</small></td><td style="min-width:240px">' + escapeText(row.content_summary || "内容待核验") + '</td><td>' + (row.market && row.market !== "待核验" ? '<span class="tag">' + escapeText(row.market) + '</span>' : "") + '<small>' + escapeText([row.cta_type || "CTA 待核验",row.offer_code].filter(Boolean).join(" · ")) + '</small></td><td class="num">' + num(row.views) + '</td><td>' + escapeText(row.source || "逐帖 CSV") + '<small>' + escapeText(row.verification_status || "待核验") + '</small><small>' + escapeText(row.collaboration_evidence || "") + '</small></td></tr>'
+  byId("post-results").innerHTML = rows.length ? '<div class="scroll"><table><thead><tr><th>发布日期</th><th>品牌 / 达人</th><th>平台 / 原帖</th><th>发了什么 / 怎么介绍产品</th><th>市场 / CTA</th><th class="num">帖子数据</th><th>数据来源 / 核验状态</th></tr></thead><tbody>' + rows.map((row) =>
+    '<tr><td>' + escapeText(row.published_at || "待核验") + '<small>收录 ' + escapeText(row.observed_at || "—") + '</small></td><td><strong>' + escapeText(row.brand) + '</strong><small>@' + escapeText(row.creator) + '</small>' + (knownMetric(row.creator_followers_approx) ? '<small>' + (row.platform === 'YouTube' ? '订阅 ' : '粉丝 ') + num(row.creator_followers_approx) + '</small>' : '') + (knownMetric(row.creator_engagement_rate_pct) ? '<small>账号互动率 ' + pct(row.creator_engagement_rate_pct) + '</small>' : '') + '</td><td>' + escapeText(row.platform) + '<small>' + postLink(row,"查看原帖 ↗") + '</small></td><td style="min-width:240px">' + escapeText(row.content_summary || "内容待核验") + '</td><td>' + (row.market && row.market !== "待核验" ? '<span class="tag">' + escapeText(row.market) + '</span>' : "") + '<small>' + escapeText([row.cta_type || "CTA 待核验",row.offer_code].filter(Boolean).join(" · ")) + '</small></td><td class="num">' + '播放 ' + num(row.views) + '<small>点赞 ' + num(row.likes) + '</small><small>评论 ' + num(row.comments) + '</small></td><td>' + escapeText(row.source || "逐帖 CSV") + '<small>' + escapeText(row.verification_status || "待核验") + '</small><small>' + escapeText(row.collaboration_evidence || "") + '</small></td></tr>'
   ).join("") + '</tbody></table></div>' : empty("当前筛选条件下没有记录。");
   renderAudience(rows);
   renderRanking(rows);
@@ -255,6 +306,7 @@ function render() {
   fillOptions(brandFilter,brands,"全部品牌");
   fillOptions(platformFilter,[...new Set(records.map((row) => row.platform))],"全部平台");
   renderOverview();
+  refreshMonthlyChart();
   renderFiltered();
 }
 
