@@ -99,6 +99,7 @@ def insight_cards(social, kol, start, end):
 
 
 def write_history(path, reports, manual=None):
+    path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=10)) as connection, connection:
         connection.execute("""CREATE TABLE IF NOT EXISTS reports (
             period TEXT, start TEXT, end TEXT, payload TEXT,
@@ -279,7 +280,7 @@ def render_insights(posts, creators, brands, as_of, show_table):
             history = write_history(path, reports, ("自定义快照", start_date, end_date, cards) if regenerate else None)
             if regenerate:
                 st.success("当前洞察已重新计算并保存。同周期、同内容保留一版。")
-        except sqlite3.Error:
+        except (OSError, sqlite3.Error):
             history = []
             st.warning("当前运行环境无法保存历史版本。")
         selected = st.radio("洞察周期", ["当前筛选", "最近完整周", "最近完整月"], horizontal=True)
