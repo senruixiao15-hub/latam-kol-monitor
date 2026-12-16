@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-from urllib.parse import urlencode
 
 import pandas as pd
 import streamlit as st
@@ -8,7 +7,6 @@ import streamlit.components.v1 as components
 
 
 ROOT = Path(__file__).parent
-KOL_URL = "https://latam-kol-monitor.streamlit.app/"
 SOCIAL_DATA = ROOT / "latam_social.json"
 if not SOCIAL_DATA.is_file():
     SOCIAL_DATA = ROOT / "data/latam_social.json"
@@ -38,8 +36,6 @@ DATE_PRESETS = {
     "近 30 天": RECENT_START,
     "近 3 个月": (AS_OF - pd.DateOffset(months=3) + pd.Timedelta(days=1)).date().isoformat(),
 }
-ADS = pd.DataFrame(DATA["ads"], columns=["品牌", "广告库市场", "开始投放", "广告 ID", "素材诉求", "行动引导"])
-ADS["广告链接"] = ADS["广告 ID"].map(lambda ad_id: "https://www.facebook.com/ads/library/?id=" + ad_id)
 BRANDS = sorted(ACCOUNTS["品牌"].unique())
 
 st.set_page_config(page_title="拉美竞品监测", layout="wide")
@@ -64,19 +60,28 @@ def show_table(frame, links, key, columns=None):
 
 def overview():
     st.title("拉美竞品监测总览")
-    st.caption(f"公开资料核查日期 {DATA['as_of']}")
-    for column, (label, count) in zip(st.columns(4), [
-        ("监测品牌", len(BRANDS)), ("官方社媒账号", len(ACCOUNTS)),
-        ("已收录官号帖子", len(POSTS)), ("已收录广告素材", len(ADS)),
-    ]):
-        column.metric(label, count)
-    st.subheader("这批内容里看到了什么")
     st.markdown(
-        "- **Open English** 在墨西哥用限时折扣和赠品带动咨询，广告文案强调机会和优惠时效。\n"
-        "- **Novakid** 先回答家长对全英文课堂的顾虑，再用评论关键词引导领免费课。\n"
-        "- **Lingokids** 用西语游戏、儿歌和节目扩大产品使用场景。"
+        "这个看板帮助 51Talk 了解竞品在墨西哥和美国西语裔市场怎么做内容。"
+        "「社媒」看品牌官号发什么、反响如何。「KOL」看竞品找谁合作、达人怎么讲产品、怎么引导用户。"
     )
-    st.caption("数字是已收录样本量。西语内容的受众地区以帖子或广告库明确显示的信息为准。")
+    st.caption(f"监测 {len(BRANDS)} 个品牌 · 官号数据更新至 {RECENT_END}")
+    recent = POSTS[POSTS["发布日期"].between(RECENT_START, RECENT_END)]
+    st.subheader("品牌社媒总结")
+    st.caption(f"{RECENT_START} 至 {RECENT_END} · 收录 {len(recent)} 条 Instagram 官号帖子")
+    st.markdown(
+        "- **Open English** 用美式口语和英语笑话吸引用户留言、收藏。\n"
+        "- **Novakid** 用亲子圣诞手工和食谱吸引家长收藏，也用 25 分钟课堂答疑引导免费试听。\n"
+        "- **Duolingo** 把年度学习回顾和西语流行梗做成内容，引导用户打开 App 或完成当天课程。"
+    )
+    st.page_link(official_page, label="查看社媒逐帖记录")
+    st.subheader("KOL 合作总结")
+    st.caption("根据 KOL 看板已收录的合作样本")
+    st.markdown(
+        "- **Open English** 让达人用足球或美国日常生活场景讲学英语的需求，带出真人直播课和品牌优惠。\n"
+        "- **Preply** 让达人先教词汇或分享自己的学习经历，再介绍怎么挑老师，用专属码或主页链接给首课优惠。\n"
+        "- **Novakid** 让亲子达人讲孩子玩中学和个性化课堂体验，用评论关键词引导预约免费试听。"
+    )
+    st.page_link(creators_page, label="查看 KOL 合作记录与周月报")
 
 
 def creators():
@@ -134,36 +139,22 @@ def official():
     })
 
 
-def advertising():
-    st.title("广告投放")
-    st.caption("首批素材来自 Meta 广告资料库墨西哥筛选。公开素材可用于比较卖点和引导动作。")
-    selection = st.selectbox("品牌", ["全部", *BRANDS])
-    frame = ADS if selection == "全部" else ADS[ADS["品牌"].eq(selection)]
-    show_table(frame, ["广告链接"], "latam-ads")
-    st.subheader("查阅各品牌在投广告")
-    market = st.radio("广告库国家", ["墨西哥", "美国"], horizontal=True)
-    st.caption("美国搜索按国家查询，具体西语人群和投放范围需要另外核对。")
-    brand = st.selectbox("搜索品牌", BRANDS, key="ad-search")
-    params = {"active_status": "active", "ad_type": "all", "country": "MX" if market == "墨西哥" else "US",
-              "q": brand, "search_type": "keyword_unordered_media"}
-    st.link_button("打开 Meta 广告资料库", "https://www.facebook.com/ads/library/?" + urlencode(params))
-
-
 def next_steps():
     st.title("下一步建议")
     st.markdown(
         "1. **墨西哥亲子体验**。用一段完整的外教互动回答「孩子听不懂怎么办」，片尾统一引导预约试听。"
         "\n2. **美国西语裔素材**。用西语字幕拍孩子在学校或课外活动用英语的场景，分别追踪预约和到课。"
-        "\n3. **广告对照**。用相同的试听入口对比限时优惠和课堂体验两种素材，按有效预约及实际到课评估。"
+        "\n3. **内容对照**。让同类型达人分别拍课堂体验和生活短剧，用相同的试听入口比较有效预约及实际到课。"
     )
-    st.markdown("根据已核实的官号和广告样本提出。 [Novakid 家长答疑](https://www.instagram.com/p/DcL_YWeD9je/) · "
-                "[Open English 墨西哥促销](https://www.instagram.com/p/DcL_hWzkgY1/)")
+    st.markdown("[Novakid 家长答疑](https://www.instagram.com/p/DcL_YWeD9je/) · "
+                "[Open English 美国生活场景合作](https://www.instagram.com/reel/DdUzp78tM0g/)")
 
 
+creators_page = st.Page(creators, title="KOL", icon=":material/groups:", default=True)
+official_page = st.Page(official, title="社媒", icon=":material/campaign:", url_path="official")
 st.navigation([
     st.Page(overview, title="总览", icon=":material/dashboard:", url_path="overview"),
-    st.Page(creators, title="KOL", icon=":material/groups:", default=True),
-    st.Page(official, title="社媒", icon=":material/campaign:", url_path="official"),
-    st.Page(advertising, title="广告投放", icon=":material/ads_click:", url_path="ads"),
+    creators_page,
+    official_page,
     st.Page(next_steps, title="下一步建议", icon=":material/insights:", url_path="insights"),
 ]).run()
