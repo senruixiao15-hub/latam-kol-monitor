@@ -28,7 +28,7 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
 <a href="#reports">周报与月报</a><a href="#latest">最新变化</a><a href="#strategy">竞品打法分析</a><a href="#posts">逐帖记录</a><a href="#monthly-kol">月度 KOL 规模</a><a href="#top">播放榜</a><a href="#edit-board">编辑看板</a><a href="#modash">Modash 更新</a>
 </div></nav>
 <main class="wrap">
-<section class="panel" id="reports"><div class="heading"><h2>周报与月报</h2><span class="note">看这段时间竞品找谁拍、拍了什么</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px"><article><h3>周报 · 11 月 30 日–12 月 6 日</h3><p>上周找到 Preply 的两条推广视频，都是 DigitalDriftCo 发的。博主把它和 Cambly 放在一起比价格和上课时间，重点讲 Preply 可以自己挑老师，视频简介里还放了首课五折链接。两条视频都是英语，目前不知道有多少美国西语裔用户看到了。</p></article><article><h3>月报 · 2026 年 11 月</h3><p>11 月找到 8 个账号发的 8 条帖子。Open English 和 Preply 各 3 条。Open English 拍足球、试镜和生活里的语法小课，让人想到自己什么时候会用上英语。Preply 先教几个单词，再告诉观众去哪找老师、怎么领首课优惠。Duolingo 找达人做了一首西语歌，Harmon Hall 则和达人拍短剧宣传墨西哥购物节 Buen Fin。</p><p><strong>51Talk 可以试什么</strong> 拍一条真实课堂、一条孩子在生活中用英语的短剧。两条用同一个试听入口，看看哪条带来更多有效预约和实际到课。</p></article></div><p class="note">按原帖发布日期统计。未收录的内容不代表品牌没有开展合作。</p></section>
+<section class="panel" id="reports"><div class="heading"><h2>周报与月报</h2><span class="note">看这段时间竞品找谁拍、拍了什么</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px"><article><h3>周报 · 11 月 30 日–12 月 6 日</h3><p>上周找到 Preply 的两条推广视频，都是 DigitalDriftCo 发的。博主把它和 Cambly 放在一起比价格和上课时间，重点讲 Preply 可以自己挑老师，视频简介里还放了首课五折链接。两条视频都是英语，目前不知道有多少美国西语裔用户看到了。</p></article><article><h3>月报 · 2026 年 11 月</h3><p>11 月找到 8 个账号发的 8 条帖子。Open English 和 Preply 各 3 条。Open English 拍足球、试镜和生活里的语法小课，让人想到自己什么时候会用上英语。Preply 先教几个单词，再告诉观众去哪找老师、怎么领首课优惠。Duolingo 找达人做了一首西语歌，Harmon Hall 则和达人拍短剧宣传墨西哥购物节 Buen Fin。</p><p><strong>51Talk 可以试什么</strong> 拍一条真实课堂、一条孩子在生活中用英语的短剧。两条用同一个试听入口，看看哪条带来更多有效预约和实际到课。</p></article></div><div id="type-report" style="border-top:1px solid var(--line);margin:16px 0;padding-top:14px;line-height:1.8"></div><p class="note">按原帖发布日期统计。未收录的内容不代表品牌没有开展合作。</p></section>
 <section class="panel" id="latest">
   <div class="heading"><h2>最新变化</h2><span class="note" id="latest-date"></span></div>
   <p id="stats" style="margin:0;font-size:18px;font-weight:650"></p>
@@ -58,7 +58,7 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
     <label>市场证据<select id="market-filter" class="control"><option value="">全部</option><option value="墨西哥">墨西哥（已归属）</option><option value="美国西语裔">美国西语裔（已归属）</option><option value="mx-audience">有墨西哥受众数据</option><option value="us-audience">有美国受众数据</option></select></label>
     <label>平台<select id="platform-filter" class="control"></select></label>
     <label>发布日期（UTC）<select id="year-filter" class="control"><option value="">全部年份</option><option value="2026">2026</option><option value="older">2025 年及以前</option><option value="unknown">日期待核验</option></select></label>
-    <label class="query">搜索达人或链接<input class="control" id="query" type="search" placeholder="例如 soy.nestor"></label>
+    <label class="query">搜索达人、类型或链接<input class="control" id="query" type="search" placeholder="例如 亲子、Drama"></label>
     <button class="secondary" id="reset" type="button">重置筛选</button>
   </div>
   <p class="note">平均播放量按同一平台账号在看板中已有播放数据的帖子计算，括号标出样本数。表格可左右滑动。</p><div id="post-results"></div>
@@ -83,7 +83,7 @@ const recordFields = ["brand","platform","creator","post_url","published_at","ob
 const byId = (id) => document.getElementById(id);
 const brandFilter = byId("brand-filter"), marketFilter = byId("market-filter"), platformFilter = byId("platform-filter"), query = byId("query");
 const yearFilter = byId("year-filter");
-recordFields.push("content_summary","collaboration_evidence","creator_bio");
+recordFields.push("content_summary","collaboration_evidence","creator_bio","creator_type");
 const format = new Intl.NumberFormat("zh-CN");
 const escapeText = (value) => String(value ?? "").replace(/[&<>"']/g, (symbol) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[symbol]);
 const knownNumber = (value) => value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
@@ -198,15 +198,15 @@ function renderFiltered() {
     (!yearFilter.value || (yearFilter.value === "unknown" && !row.published_at) ||
       (yearFilter.value === "older" && row.published_at && row.published_at < "2026-01-01") ||
       row.published_at?.startsWith(yearFilter.value + "-")) &&
-    (!term || [row.creator,row.post_url].some((value) => value.toLowerCase().includes(term))));
+    (!term || [row.creator,row.post_url,creatorType(row)[0]].some((value) => value.toLowerCase().includes(term))));
   rows.sort((left,right) => (right.published_at || "").localeCompare(left.published_at || "") ||
     (right.observed_at || "").localeCompare(left.observed_at || ""));
   byId("result-count").textContent = rows.length + " / " + records.length + " 条帖子";
-  byId("post-results").innerHTML = rows.length ? '<div class="scroll"><table><thead><tr><th>发布日期</th><th>品牌 / 达人</th><th>KOL 简介</th><th class="num">粉丝 / 订阅</th><th class="num">账号互动率</th><th class="num">平均播放量</th><th>平台 / 原帖</th><th>发了什么 / 怎么介绍产品</th><th>市场 / CTA</th><th class="num">帖子数据</th><th>数据来源 / 核验状态</th></tr></thead><tbody>' + rows.map((row) => {
+  byId("post-results").innerHTML = rows.length ? '<div class="scroll"><table><thead><tr><th>发布日期</th><th>品牌 / 达人</th><th>KOL 类型</th><th>KOL 简介</th><th class="num">粉丝 / 订阅</th><th class="num">账号互动率</th><th class="num">平均播放量</th><th>平台 / 原帖</th><th>发了什么 / 怎么介绍产品</th><th>市场 / CTA</th><th class="num">帖子数据</th><th>数据来源 / 核验状态</th></tr></thead><tbody>' + rows.map((row) => {
     const p = profiles.get(account(row));
     const count = p.posts.size;
     const mean = count ? num(Math.round([...p.posts.values()].reduce((sum, n) => sum + n, 0) / count)) + '<small>（' + count + ' 条）</small>' : '—';
-    return '<tr><td>' + escapeText(row.published_at || "待核验") + '<small>收录 ' + escapeText(row.observed_at || "—") + '</small></td><td><strong>' + escapeText(row.brand) + '</strong><small>@' + escapeText(row.creator) + '</small>' + '</td><td style="min-width:140px">' + escapeText(p.bio || creatorIntros[row.creator.toLowerCase()] || "—") + '</td><td class="num">' + num(p.followers) + '</td><td class="num">' + pct(p.rate) + '</td><td class="num">' + mean + '</td><td>' + escapeText(row.platform) + '<small>' + postLink(row,"查看原帖 ↗") + '</small></td><td style="min-width:240px">' + escapeText(row.content_summary || "内容待核验") + '</td><td>' + (row.market && row.market !== "待核验" ? '<span class="tag">' + escapeText(row.market) + '</span>' : "") + '<small>' + escapeText([row.cta_type || "CTA 待核验",row.offer_code].filter(Boolean).join(" · ")) + '</small></td><td class="num">' + '播放 ' + num(row.views) + '<small>点赞 ' + num(row.likes) + '</small><small>评论 ' + num(row.comments) + '</small></td><td>' + escapeText(row.source || "逐帖 CSV") + '<small>' + escapeText(row.verification_status || "待核验") + '</small><small>' + escapeText(row.collaboration_evidence || "") + '</small></td></tr>';
+    return '<tr><td>' + escapeText(row.published_at || "待核验") + '<small>收录 ' + escapeText(row.observed_at || "—") + '</small></td><td><strong>' + escapeText(row.brand) + '</strong><small>@' + escapeText(row.creator) + '</small>' + '</td><td style="min-width:120px"><strong>' + escapeText(creatorType(row)[0]) + '</strong><small>' + creatorType(row)[1] + '</small></td><td style="min-width:140px">' + escapeText(p.bio || creatorIntros[row.creator.toLowerCase()] || "—") + '</td><td class="num">' + num(p.followers) + '</td><td class="num">' + pct(p.rate) + '</td><td class="num">' + mean + '</td><td>' + escapeText(row.platform) + '<small>' + postLink(row,"查看原帖 ↗") + '</small></td><td style="min-width:240px">' + escapeText(row.content_summary || "内容待核验") + '</td><td>' + (row.market && row.market !== "待核验" ? '<span class="tag">' + escapeText(row.market) + '</span>' : "") + '<small>' + escapeText([row.cta_type || "CTA 待核验",row.offer_code].filter(Boolean).join(" · ")) + '</small></td><td class="num">' + '播放 ' + num(row.views) + '<small>点赞 ' + num(row.likes) + '</small><small>评论 ' + num(row.comments) + '</small></td><td>' + escapeText(row.source || "逐帖 CSV") + '<small>' + escapeText(row.verification_status || "待核验") + '</small><small>' + escapeText(row.collaboration_evidence || "") + '</small></td></tr>';
   }).join("") + '</tbody></table></div>' : empty("当前筛选条件下没有记录。");
   renderRanking(rows);
 }
@@ -262,7 +262,7 @@ function parseCsv(content) {
 }
 
 function importRows(content) {
-  const aliases = {"品牌":"brand","平台":"platform","达人":"creator","账号":"creator","username":"creator","handle":"creator","原帖链接":"post_url","post url":"post_url","发布日期":"published_at","播放量":"views","来源":"source","市场":"market"};
+  const aliases = {"kol 类型":"creator_type","达人类型":"creator_type","品牌":"brand","平台":"platform","达人":"creator","账号":"creator","username":"creator","handle":"creator","原帖链接":"post_url","post url":"post_url","发布日期":"published_at","播放量":"views","来源":"source","市场":"market"};
   const rows = parseCsv(content.replace(/^\uFEFF/,""));
   const headers = rows.shift()?.map((value) => aliases[value.toLowerCase()] || value.toLowerCase()) || [];
   if (!rows.length || !["brand","platform","creator","post_url"].every((name) => headers.includes(name))) throw new Error("文件需包含记录及品牌、平台、达人、原帖链接四列。");
@@ -278,12 +278,80 @@ function importRows(content) {
       if (row[field] && !dateValue(row[field])) throw new Error("第 " + (index + 1) + " 条记录日期需为 YYYY-MM-DD。");
     }
     row.market = {"mexico":"墨西哥","méxico":"墨西哥","mx":"墨西哥","us-hispanic":"美国西语裔"}[(row.market || "").toLowerCase()] || row.market || "";
-    if (row.market && !["墨西哥","美国西语裔","待核验"].includes(row.market)) row.market = "待核验";
+    if (row.market && !["墨西哥","美国西语裔","待核验","拉美","拉美西语","LATAM","哥伦比亚","秘鲁","智利","阿根廷","巴西"].includes(row.market)) row.market = "待核验";
     return row;
   });
 }
 
+const typeRules = [
+  [/亲子|育儿|家庭教育|在家学习/, "亲子育儿"],
+  [/短剧|情景喜剧|试镜失利|情景.*笑点|卖水果|涂鸦的情节|Drama/i, "剧情短剧（Drama）"],
+  [/对比|测评|比较 Preply/, "课程测评"],
+  [/词汇|问路表达|语法|发音|难学的词|英语教学/, "语言教学"],
+  [/足球|赛事/, "体育"],
+  [/演唱会|观演|BTS/, "娱乐追星"],
+  [/歌曲|音乐/, "音乐"],
+  [/采访/, "娱乐采访"],
+  [/玩笑|笑点|的梗|搞笑/, "搞笑段子"],
+  [/旅行|布拉格|德国/, "旅行生活"],
+  [/家人|在美国|美国开车|日常生活/, "生活分享"]
+];
+function creatorType(row) {
+  if (row.creator_type?.trim()) return [row.creator_type.trim(), "人工标注"];
+  const intro = creatorIntros[row.creator.toLowerCase()] || "";
+  const profile = row.creator_bio || (intro.startsWith("这次") ? "" : intro);
+  for (const [text, source] of [[profile,"账号简介"], [row.content_summary || intro,"按本帖推测"]]) {
+    const match = typeRules.find(([pattern]) => pattern.test(text));
+    if (match) return [match[1],source];
+  }
+  return ["类型未知","资料不足"];
+}
+
+function typeBreakdown(rows) {
+  const accounts = new Map();
+  for (const row of rows) {
+    const [type, source] = creatorType(row);
+    const priority = ["资料不足","按本帖推测","账号简介","人工标注"].indexOf(source);
+    const previous = accounts.get(account(row));
+    if (!previous || priority > previous.priority) accounts.set(account(row), {type,priority,row});
+    else if (priority === previous.priority && type !== previous.type) previous.type = "多种类型";
+  }
+  const counts = new Map();
+  for (const item of accounts.values()) counts.set(item.type, (counts.get(item.type) || 0) + 1);
+  const ranked = [...counts].sort((left,right) => right[1]-left[1]);
+  const mix = ranked.map(([type,count]) => escapeText(type) + " " + count + " 人").join("、");
+  return {mix, size:accounts.size, examples:[...accounts.values()].slice(0,3).map(({row}) => postLink(row,"@" + escapeText(row.creator))).join(" · ")};
+}
+
+function renderTypeReport() {
+  const title = document.querySelector("#reports article:nth-of-type(2) h3").textContent;
+  const month = title.match(/(\d{4})\D+(\d{1,2})/);
+  const panel = byId("type-report");
+  if (!month) {
+    panel.textContent = "请在月报标题中填写年份和月份。";
+    return;
+  }
+  const period = month[1] + "-" + month[2].padStart(2,"0");
+  const posts = records.filter(row => row.brand !== "51Talk" && row.published_at?.startsWith(period + "-"));
+  const local = posts.filter(row => /^(墨西哥|拉美|拉美西语|LATAM|哥伦比亚|秘鲁|智利|阿根廷|巴西)$/i.test(row.market));
+  const unknown = posts.filter(row => !row.market || row.market === "待核验");
+  const summary = typeBreakdown(local);
+  let output = '<strong>拉美市场 · ' + period + ' 哪些达人接到了合作？</strong>';
+  output += summary.size ? '<div>已明确面向拉美的 ' + summary.size + ' 位达人中，' + summary.mix + '。</div>' : '<div>当月还没有明确面向拉美的记录。</div>';
+  if (summary.size < 5) output += '<div class="note">样本较少，暂时看不出稳定偏好。</div>';
+  for (const [label,group] of [["拉美",local],["地区未确认，单独参考",unknown]]) {
+    if (!group.length) continue;
+    output += '<div style="margin-top:10px;color:var(--accent)"><b>' + label + '</b></div>';
+    for (const brand of brands) {
+      const result = typeBreakdown(group.filter(row => row.brand === brand));
+      if (result.size) output += '<div style="margin:5px 0"><b>' + escapeText(brand) + '</b> · ' + result.mix + '　' + result.examples + '</div>';
+    }
+  }
+  panel.innerHTML = output + '<div class="note">按平台账号去重。优先用人工标注和账号简介，资料不足时参考本次合作内容。点击账号查看原帖。</div>';
+}
+
 function render() {
+  renderTypeReport();
   fillOptions(brandFilter,brands,"全部品牌");
   fillOptions(platformFilter,[...new Set(records.map((row) => row.platform))],"全部平台");
   renderOverview();
@@ -356,7 +424,7 @@ for (const [id, row] of Object.entries(draft.posts)) {
 }
 applyReports();
 const target = byId('edit-target');
-const postFields = [['brand','品牌'],['platform','平台'],['creator','达人账号'],['post_url','原帖链接'],['published_at','发布日期'],['market','市场'],['content_summary','帖子内容'],['cta_type','行动引导'],['offer_code','优惠码'],['collaboration_evidence','合作证据'],['creator_bio','达人简介'],['creator_followers_approx','粉丝或订阅量'],['creator_engagement_rate_pct','账号互动率 (%)'],['views','播放'],['likes','点赞'],['comments','评论']];
+const postFields = [['brand','品牌'],['platform','平台'],['creator','达人账号'],['post_url','原帖链接'],['published_at','发布日期'],['market','市场'],['content_summary','帖子内容'],['cta_type','行动引导'],['offer_code','优惠码'],['collaboration_evidence','合作证据'],['creator_type','KOL 类型'],['creator_bio','达人简介'],['creator_followers_approx','粉丝或订阅量'],['creator_engagement_rate_pct','账号互动率 (%)'],['views','播放'],['likes','点赞'],['comments','评论']];
 const numericFields = ['creator_followers_approx','creator_engagement_rate_pct','views','likes','comments'];
 function refreshEditor(selected) {
   target.replaceChildren(new Option('新增帖子','new'), ...reportCards.map((card,i) => new Option(card.querySelector('h3').textContent,'report:'+i)), ...records.map((row,i) => new Option(row.brand + ' · @' + row.creator + ' · ' + (row.published_at || '日期未知') + ' · ' + row.post_url.split('/').filter(Boolean).at(-1),'post:'+i)));
