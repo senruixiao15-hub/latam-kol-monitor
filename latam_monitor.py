@@ -694,7 +694,6 @@ def overview():
     report(CURRENT, interval(ALL, START-pd.DateOffset(months=12 if ANNUAL else 1), START-DAY), PERIOD)
     st.subheader("近期品牌重点")
     brands = list(dict.fromkeys(BRANDS + list(KOL.品牌.unique())))
-    comparison = []
     for brand, tab in zip(brands, st.tabs(brands)):
         social = SOCIAL[SOCIAL.品牌 == brand]
         creators = KOL[KOL.品牌 == brand]
@@ -715,9 +714,6 @@ def overview():
             if len(combined):
                 best = combined.sort_values(["互动数","播放量"],ascending=False).iloc[0]
                 st.html(f'<div class="highlight"><b>Highlight · {escape(best.主题)}</b>　{best.亮点} {stats(best)}　{link(best.原帖)}</div>')
-        comparison.append([brand,common(social,"主题"),common(creators,"类型"),common(combined,"卖点"),common(combined,"CTA",1),common(combined,"亮点",1)])
-    st.subheader("品牌横向对照")
-    table(["品牌","社媒内容重点","达人合作重点","核心卖点","主要 CTA","营销亮点"],comparison)
     st.subheader("近期动态")
     source = st.radio("来源",["全部","达人合作","社媒官号"],horizontal=True)
     feed = CURRENT if source=="全部" else CURRENT[CURRENT.来源==source]
