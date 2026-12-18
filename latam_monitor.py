@@ -18,7 +18,7 @@ if not SOCIAL_DATA.is_file():
     SOCIAL_DATA = ROOT / "data/latam_social.json"
 DATA = json.loads(SOCIAL_DATA.read_text(encoding="utf-8"))
 
-BRANDS = ["Open English", "Open English Junior", "Novakid", "Cambly", "Harmon Hall", "Preply", "Duolingo"]
+BRANDS = ["Open English", "Open English Junior", "Novakid", "Cambly", "Harmon Hall", "Preply"]
 PROFILES = {
     "@openenglish": ("Open English", 997000),
     "@openenglishjunior": ("Open English Junior", 162000),
@@ -26,7 +26,6 @@ PROFILES = {
     "@camblyamericas": ("Cambly", 35000),
     "@harmonhallmx": ("Harmon Hall", 22000),
     "@preply": ("Preply", 638000),
-    "@duolingoespanol": ("Duolingo", 1422000),
 }
 PROFILE_DATE = "2026-12-18"
 AS_OF = pd.Timestamp(DATA["as_of"])
@@ -90,9 +89,6 @@ def load_posts(data, html, version):
         values = data["post_details"].get(code, [None] * 6)
         if handle == "@preply" and not (extra.get("spanish") or "西语" in (values[0] or topic or "") + market):
             continue
-        if code == "Dg0pRVwhbJG" and values[1] == "以「薯条星期五」作趣味配文。":
-            summary = "配文把星期五和薯条联系在一起。仅凭配文无法判断画面里的笑点或产品露出。"
-            values = [values[0], summary, *values[2:]]
         rows.append(describe(dict(品牌=brand, 账号=handle, 日期=date, 市场=market, 形式=kind,
             主题=values[0] or topic, 内容=values[1] or summary, CTA=plain_action(values[2] or cta),
             原帖=url, 来源="社媒官号", 日期来源=source[0] if source else "原帖", 平台="Instagram",
@@ -101,7 +97,7 @@ def load_posts(data, html, version):
             配文=extra.get("caption"), 翻译=extra.get("translation"), 封面=extra.get("cover"),
             引导原文=extra.get("cta"), 开场=extra.get("hook"), 编号=code)))
     for post in json.loads(re.search(r'<script id="seed" type="application/json">(.*?)</script>', html, re.S)[1]):
-        if not post.get("published_at") or post["brand"] == "51Talk":
+        if not post.get("published_at") or post["brand"] in {"51Talk", "Duolingo"}:
             continue
         url = post["post_url"]
         rows.append(describe(dict(品牌=post["brand"], 平台=post["platform"],
@@ -307,9 +303,9 @@ def records(frame, key, ranked=False):
         detail = "　".join(f"{name} {escape(fmt(row.get(name), name))}" for name in [
             "点赞", "评论", "分享", "含已知分享", "播放互动率", "粉丝互动率", "分类", "形式", "层级",
             "开场", "卖点", "引导原文", "CTA", "配文", "翻译", "日期来源", "数据源", "更新", "编号"])
-        body = f"""<b>{escape(row.主题)}</b><br>{escape(row.内容)}
-        <details><summary>展开详情</summary>{link(row.封面,'查看封面')} · {escape(row.账号)}<br>
-        {detail}<br>完整简介 · {escape(row.内容)}</details>"""
+        body = f'<div class="recap"><b>{escape(row.主题)}</b><br>{escape(row.内容)}</div>'
+        if row.来源 == "达人合作":
+            body += f"<details><summary>展开详情</summary>{detail}</details>"
         label = f"{prefix}{row.日期:%Y-%m-%d}<br><strong>{escape(row.品牌)}</strong><br>{row.来源} · {row.平台}<br>{escape(row.账号)}"
         if row.来源 == "达人合作":
             label += f"<br>{escape(row.类型)}"
@@ -422,7 +418,7 @@ def overview():
         if index % 4 == 0:
             cols = st.columns(4)
         cols[index % 4].metric(title, value)
-    st.caption(f"播放量有效样本 · 社媒 {SOCIAL.播放量.count()}，达人 {KOL.播放量.count()}。互动有效 {CURRENT.互动数.count()} 条。社媒监测 7 家，达人沿用原有品牌范围。")
+    st.caption(f"播放量有效样本 · 社媒 {SOCIAL.播放量.count()}，达人 {KOL.播放量.count()}。互动有效 {CURRENT.互动数.count()} 条。社媒监测 {len(BRANDS)} 家，达人历史台账包含已停止监测的品牌。")
     st.subheader("近期核心发现" if not ANNUAL else "年度核心发现")
     report(CURRENT, interval(ALL, START-pd.DateOffset(months=12 if ANNUAL else 1), START-DAY), PERIOD)
     st.subheader("近期品牌重点")
@@ -571,7 +567,7 @@ background:white;border:1px solid #e2e8f0;border-radius:12px;padding:15px}
 .radar{padding:0;overflow:hidden}.radar table{width:100%;font-size:13px;line-height:1.6;border-collapse:collapse}
 .radar th,.radar td{padding:12px 9px;border:0;border-bottom:1px solid #e2e8f0;vertical-align:top;overflow-wrap:anywhere}
 .radar th{background:#eaf2fc;color:#173b70;text-align:left}.radar tr:nth-child(even){background:#f8faff}
-.radar td:has(details){width:30%}.radar td:has(.highlight){width:21%}
+.radar td:has(.recap){width:33%}.radar td:has(.highlight){width:21%}
 .radar strong{color:#173b70;background:#eaf2fc;padding:2px 4px;border-radius:4px}
 .highlight{background:#fff8df;color:#785311;padding:10px;border-radius:7px}
 .radar a,.story a,.radar summary{color:#2864b7;cursor:pointer;text-decoration:none}
