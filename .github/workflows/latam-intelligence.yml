@@ -1,0 +1,55 @@
+name: LATAM Intelligence
+on:
+  schedule:
+    - cron: '0 3 * * *'
+    - cron: '0 2 * * 1'
+    - cron: '30 1 1 * *'
+  workflow_dispatch:
+    inputs:
+      kind:
+        type: choice
+        options: [all, daily, weekly, monthly]
+        default: all
+        description: 历史预览（仅显示，不发送）
+      as_of:
+        type: string
+        description: 模拟运行日 YYYY-MM-DD，留空按北京时间今天
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        kind: ${{ fromJSON(inputs.kind == 'all' && '["daily","weekly","monthly"]' || format('["{0}"]', inputs.kind)) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 intel_run.py
+        env:
+          KIND: ${{ matrix.kind }}
+          AS_OF: ${{ inputs.as_of }}
+  deliver:
+    if: github.event_name == 'schedule' && vars.ENABLE_INTEL == 'approved' && vars.LATAM_SYNC != 'yes' && vars.LATAM_SEND == 'yes'
+    runs-on: ubuntu-latest
+    concurrency: latam-intel-${{ github.event.schedule }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Collect, archive and send
+        env:
+          ENABLE_INTEL: ${{ vars.ENABLE_INTEL }}
+          SCHEDULE: ${{ github.event.schedule }}
+          FEED_URL: ${{ secrets.FEED_URL }}
+          FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
+          DING_WEBHOOK: ${{ secrets.DING_WEBHOOK }}
+          DING_SECRET: ${{ secrets.DING_SECRET }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 intel_run.py
+      - if: failure()
+        run: echo "::error::采集或推送失败，请检查数据源和发送记录"
