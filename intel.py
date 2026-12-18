@@ -41,11 +41,11 @@ def records():
             continue
         code = link.rstrip("/").split("/")[-1]
         info = data.get("metadata", {}).get(code, {})
-        title, text, _, views, likes, comments = data["post_details"].get(code, [None]*6)
+        title, text, prompt, views, likes, comments = data["post_details"].get(code, [None]*6)
         if account == "preply" and not (info.get("spanish") or "西语" in (title or topic or "") + market):
             continue
         rows[code] = dict(brand=brand, account=account, day=day, form=form, title=title or topic,
-                          text=text or summary, url=link, views=views, likes=likes, comments=comments,
+                          text=text or summary, action=prompt or action, url=link, views=views, likes=likes, comments=comments,
                           followers=info.get("followers"), observed=info.get("observed_at", data.get("post_details_as_of")), kol=False)
     for item in json.loads(SEED.search(html)[1]):
         link = item["post_url"]
@@ -108,6 +108,7 @@ def choose(rows, count):
     while candidates and len(chosen) < count:
         best = min(candidates, key=lambda row: (
             any(row["kol"] == old["kol"] for old in chosen),
+            row["kol"] and not product_detail(row),
             any(row["topic"] == old["topic"] for old in chosen),
             any(row["brand"] == old["brand"] for old in chosen), row["priority"]))
         chosen.append(best)
@@ -115,20 +116,74 @@ def choose(rows, count):
     return chosen
 
 
+def reader_action(action):
+    action = (action or "").strip().rstrip("。")
+    if not re.search("[一-龥]", action):
+        return "原帖记录里没写观众接下来要做什么"
+    if "未见明确" in action:
+        return "配文没有明确请观众做什么"
+    return {
+        "回答是哪一个": "请大家选出正确答案",
+        "配文未给出明确领取步骤": "提到了优惠，但没说怎么领",
+        "滑动轮播查看": "请大家往左滑，继续看下一张图",
+        "留言补充词汇，关注账号": "请大家留言补充类似的词，再关注账号",
+        "点爱心，留意下一集": "请大家点赞，接着看下一集",
+        "评论「+」预约免费一对一试听": "想免费试一节一对一课，可以在评论区回复「+」",
+    }.get(action, "请大家" + action if not action.startswith(("请", "想", "有共鸣")) else action)
+
+
+def product_detail(row):
+    return re.search("一对一|直播|排课|老师|导师|手机上课|游戏化|个性化|随时上课|自选|学习方式|歌曲", row["text"] or "")
+
+
+def creator_story(row):
+    story = (row["text"] or "").split("；按美国页面")[0]
+    if not re.search("[一-龥]", story):
+        return "现有记录没写达人怎么介绍品牌和课程"
+    story = re.sub(r"，配文(?:标注|注明|明示|含)[^，。；]*", "", story)
+    story = re.sub(r"从([^，。]+)切入", r"先从\1说起", story)
+    story = story.replace("切入", "开场").replace("主推", "接着介绍").replace("24/7 真人直播课", "全天都能上的真人直播课")
+    story = story.replace("用听不懂英语造成误会的足球情景做笑点", "先讲球场上听不懂英语闹出的笑话")
+    story = story.replace("从一个难学的词说起，称", "拿一个学不会的词举例，再说").replace("赠首课五折", "还提到第一节课打五折")
+    story = story.replace("把英语试镜失利当作开场，称接下来要跟", "先讲自己用英语试镜没过，再说打算跟着")
+    story = story.replace("与 Cambly 固定月套餐", "再和 Cambly 的固定月套餐作比较")
+    story = story.replace("用实用语法微课带出学英语，", "")
+    story = story.replace("以各国语言的问路表达和容易误解的词做教学，推荐找", "先教大家用不同语言问路，指出哪些词容易让人误会，再推荐找")
+    story = story.replace("导师学习，首课五折", "老师练习，第一节课打五折")
+    story = story.replace("以教女友英语为场景", "教女友说英语时").replace("用英语词汇内容引出", "先讲英语单词，再推荐")
+    story = story.replace("品牌共创", "这条帖子由达人和品牌一起发布")
+    story = story.replace("共创。", "共同发布。").replace("宣传墨西哥 Buen Fin", "介绍墨西哥购物节 Buen Fin")
+    story = story.replace("口播待核实", "视频里具体怎么说还不清楚").replace("课程细节待核验", "课程细节尚不清楚")
+    if row["brand"] not in story and "共同发布" not in story and "一起发布" not in story:
+        story = f"在这条{row['brand']}合作帖里，达人" + story
+    if not product_detail(row) and not re.search("课程|上课|未核实|不清楚|没提到", story):
+        story = story.rstrip("。") + "。现有记录没提到具体课程卖点"
+    return story.rstrip("。")
+
+
 def example(row, kind):
-    text = row["title"] or re.split(r"[。；]",row["text"])[0]
-    text = re.sub(r"[，,]?配文标注.*|[，,]?配文注明.*", "", text)
-    if len(text) > 42:
-        text = re.split("，",text)[0]
     who = (" @" + row["account"]) if row["kol"] else ""
     metric = row.get("lift") or " · ".join(f"{row[field]:,}{unit}" for field,unit in (("views","播放"),("likes","赞")) if row[field] is not None)
     if kind == "weekly" and not metric:
         metric = "表现未公开"
     extra = " · " + metric if metric else ""
-    why = "。"+row["why"] if kind != "daily" and row["why"] else ""
-    if text.endswith(("？","！","。")):
-        why = why.lstrip("。")
-    return f"▪️ **{row['brand']}**{who}｜{text}{why}{extra} [原帖]({row['url']})"
+    if kind in ("weekly", "monthly"):
+        if row["kol"]:
+            text = creator_story(row)
+        else:
+            text = row["title"] or re.split(r"[。；]", row["text"] or "")[0]
+            if not re.search("[一-龥]", text):
+                text = row["topic"] if row["topic"] != "其他" else "主题尚不清楚"
+            text = text.replace("，让观众自己选答案", "")
+            text += ("" if text.endswith(("。","？","！")) else "。") + reader_action(row.get("action"))
+    else:
+        text = row["title"] or re.split(r"[。；]",row["text"])[0]
+        text = re.sub(r"[，,]?配文标注.*|[，,]?配文注明.*", "", text)
+        if len(text) > 42:
+            text = re.split("，",text)[0]
+    if kind == "weekly" and row["why"]:
+        text += "。" + row["why"]
+    return f"▪️ **{row['brand']}**{who}｜{text}{extra} [原帖]({row['url']})"
 
 
 def report(kind, today, rows, seen=()):
