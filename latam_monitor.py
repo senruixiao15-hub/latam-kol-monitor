@@ -239,55 +239,218 @@ def plain_action(action):
         "用 PURPLE20 领折扣，点主页链接预约免费试听": "用优惠码 PURPLE20 享受折扣，免费试听可在主页预约",
     }.get(action, action.replace("点主页链接", "点击账号主页的链接").replace("@朋友", "邀请朋友"))
 
+REPORT_TOPICS = [
+    ("节日内容", "圣诞|万圣节|感恩节|复活节|母亲节|儿童节|开学季", "把英语练习放进家庭节日安排"),
+    ("报名优惠", "八折|四折|黑五|限时|教材费|折扣|立减", "在同一处讲清优惠对象、期限和报名条件"),
+    ("课程体验", "试听|课堂|全英文|课时|25 分钟|母语老师|英语课里|上课", "用具体的课堂环节回答家长选课时的问题"),
+    ("亲子生活", "妈妈|辅导作业|厨房|育儿|亲子|双语家庭", "从家长每天会碰到的小事引出孩子用英语的机会"),
+    ("口语表达", "口语|意思|说法|怎么说|表达|俚语|聊天|怎么用英语|单词|翻成|英语口头禅", "把同一句话放在不同关系和场合里，让读者比较说法"),
+    ("互动练习", "笑话|选择题|测验|对错|填空|选答案", "让读者先作答，再解释容易出错的地方"),
+    ("学习方法", "练英语|学习习惯|误区|学习方法|背单词", "把学习建议拆成家长和孩子今天就能做的小事"),
+    ("学员故事", "学员|校园生活|上学后", "通过学员经历说明学会英语后能解决什么问题"),
+]
+REPORT_IDEAS = {name: idea for name, _, idea in REPORT_TOPICS}
+DEVICES = [
+    ("家庭短剧", "家庭短剧|情景剧|短剧"),
+    ("亲子手工", "手工|贺卡"), ("亲子食谱", "食谱|小点心|小食"),
+    ("代际用语对比", "两代人|年龄段"), ("西英表达对照", "西语里|一整句"),
+    ("日常对话示范", "朋友约|表示同意|表示赞同"), ("网络用语解读", "网友|网络俚语"),
+    ("英语笑话挑战", "笑话"), ("选词填空", "填空"), ("选择题", "选择题"),
+    ("亲子词汇练习", "一起学|厨房用具"), ("家长趣味测试", "抽牌"),
+    ("学员年度回顾", "年度回顾"), ("课堂流程讲解", "试听课|课前"),
+    ("家长答疑", "误区|担心|怎么办"), ("学费折扣", "八折|四折"),
+    ("教材减免", "教材费"), ("家长心声", "妈妈"), ("学员成长故事", "校园生活"),
+]
+ACTIONS = [
+    ("预约试听", "预约|试听"), ("报名领优惠", "优惠|报名|折扣"),
+    ("留言答题", "答案|答对|选出|选了"), ("留言分享经历", "留言|评论区"),
+    ("收藏练习", "收藏"), ("关注后续", "关注|下一集"), ("转给朋友", "转发|分享"),
+    ("翻页查看", "滑动|翻页"), ("点赞", "点赞"),
+]
 
-def social_summary(frame):
-    if frame.empty:
-        st.caption("这段时间还没有收录帖子。")
-        return
-    picks = {}
-    for field, label in [("播放量", "播放最多"), ("互动数", "点赞和评论合计最多"), ("评论", "评论最多")]:
-        valid = frame.dropna(subset=[field])
-        if valid.empty:
+
+def report_data(frame):
+    tagged = frame.copy()
+    text = tagged.主题 + " " + tagged.内容
+    for field, series, rules in [
+        ("方向", text, REPORT_TOPICS), ("手法", text, DEVICES), ("引导", tagged.CTA, ACTIONS)
+    ]:
+        tagged[field] = series.map(lambda value: next(
+            (rule[0] for rule in rules if re.search(rule[1], value, re.I)), "其他"))
+    tagged.loc[tagged.手法.isin(["亲子手工", "亲子食谱", "家庭短剧"]) & text.str.contains("圣诞"), "方向"] = "节日内容"
+    tagged["节点"] = text.str.extract("(圣诞|黑五|万圣节|母亲节|感恩节|复活节|儿童节|开学季|年度回顾)", expand=False)
+    tagged["目的"] = tagged.引导.map({"预约试听":"试听", "报名领优惠":"报名"}).fillna(tagged.层级)
+    return tagged
+
+
+REPORT_PROMPT = {
+    "月报": {
+        "重点": "从重复出现的主题归纳品牌的长期做法，优先展示不同品牌。",
+        "排序": ["频次", "跨日", "日期"],
+        "建议": 0,
+    },
+    "周报": {
+        "重点": "优先选取上周样本未出现的创意，突出本周可以跟进的动作。",
+        "排序": ["本周新增", "独立案例", "日期"],
+        "建议": 1,
+    },
+    "字数": (150, 250),
+    "条数": 3,
+}
+
+IDEAS = {
+    "家庭短剧": ("把家庭生活拍成连续短剧，让家长有理由追下一集", "用一次家庭计划被打乱的反差开场"),
+    "亲子手工": ("把节日手工做成每月更新的亲子英语栏目", "让孩子边做贺卡边学几句英语"),
+    "亲子食谱": ("用家庭厨房串起一系列亲子英语任务", "让孩子用英语介绍一道节日小点心"),
+    "代际用语对比": ("定期对比家长和孩子表达同一个意思的不同说法", "请家长和孩子各说一句怎么形容尴尬"),
+    "西英表达对照": ("开设西语里有、英语里很难直译的生活用语专栏", "请读者用一句英语解释一个西语特有的词"),
+    "日常对话示范": ("围绕家庭、学校和出行场景连载实用英语对话", "请读者给朋友的邀请写一句自然的英语回复"),
+    "网络用语解读": ("做一个帮爸妈听懂孩子网络用语的系列", "请网友猜一句流行英语到底是在夸人还是吐槽"),
+    "英语笑话挑战": ("用听懂笑点的小测验串起每周口语练习", "让家长和孩子比比谁先听懂英语笑话"),
+    "选择题": ("固定设置有答案讲解的每周英语小测验", "在评论区出一道日常口语选择题"),
+    "选词填空": ("每周挑一组容易用错的词做情境练习", "用一句日常对话考考大家怎么选词"),
+    "亲子词汇练习": ("按房间设计全家都能参与的英语寻物游戏", "请孩子用英语说出厨房里的三件东西"),
+    "家长趣味测试": ("把常见的育儿小烦恼做成家长共鸣栏目", "邀请家长选出最像自己的带娃习惯"),
+    "学员年度回顾": ("每学期用孩子常说的英语回顾学习变化", "请学员晒出这学期最常用的课堂英语"),
+    "课堂流程讲解": ("定期展示从课前热身到课后反馈的真实学习过程", "用一个课堂互动回答家长对试听的疑问"),
+    "家长答疑": ("把家长选课前最担心的问题整理成系列问答", "选一个家长常问的问题，用课堂实例作答"),
+    "学费折扣": ("把套餐适用条件和学习安排放在同一张选课指南里", "用一张图说清优惠对象、截止时间和参与方式"),
+    "教材减免": ("把教材、课费等实际支出整理成家长选课清单", "用一笔简单的费用对比说明优惠能省多少"),
+    "家长心声": ("围绕家长自己的兴趣和生活开设轻松的交流栏目", "请家长分享一件最近想为自己做的事"),
+    "学员成长故事": ("定期回访学员，记录他们在校外怎样用英语", "请学员讲一次最近在学校用上英语的经历"),
+}
+
+
+def brief_line(row):
+    title = row.主题.rstrip("。？！?")
+    if row.手法 == "日常对话示范":
+        return "把课本里的肯定回答放回朋友聊天的场景，示范怎样接话更自然。" if "朋友" in row.内容 else "把几种表示赞同的说法放在一起，让读者按场合选用。"
+    if row.手法 == "家庭短剧" and "意外" in row.内容:
+        return f"把{row.节点 if pd.notna(row.节点) else '家庭'}计划中的意外拍成短剧，用悬念吸引观众追下一集。"
+    if row.手法 == "亲子手工" and "贺卡" in row.内容:
+        return "用家里的材料做贺卡和雪花，给家长一个周末陪孩子动手的理由。"
+    if row.手法 == "代际用语对比" and "尴尬" in row.内容:
+        return "拿“太尴尬了”对比两代人的英语说法，让年龄差成了口语课的笑点。"
+    if row.手法 == "西英表达对照" and "饭后" in row.内容:
+        return "从饭后闲聊讲起，教读者把没有对应英文单词的西语习惯解释清楚。"
+    if row.手法 == "选择题":
+        return "用一道选择题邀请读者直接作答，没把握的人也能参与。"
+    sentence = re.split("[。！？]", row.内容)[0]
+    if len(sentence) <= 41 and sentence and "暂缺" not in sentence:
+        return sentence + "。"
+    return f"用「{title}」引出{row.方向}。" if len(title) <= 28 else f"通过{row.手法}介绍{row.方向}。"
+
+
+def brief_summary(frame, past, weekly):
+    topics = frame[frame.方向 != "其他"].方向.value_counts()
+    if topics.empty:
+        return "现有内容还不足以判断竞品的主要方向。"
+    focus = "和".join(topics.head(2).index)
+    if weekly:
+        for (brand, event), group in frame.dropna(subset=["节点"]).groupby(["品牌","节点"]):
+            before = past[(past.品牌 == brand) & (past.节点 == event)]
+            old = before.手法[before.手法 != "其他"].unique()
+            fresh = group.手法[~group.手法.isin([*old,"其他"])].unique()
+            if len(old) and len(fresh):
+                return f"本周的重点是{focus}。{brand} 延续{event}主题，上周有{'、'.join(old[:2])}，这周又加入了{fresh[0]}。"
+        events = "、".join(frame.节点.dropna().unique()[:2])
+        return f"这周的内容集中在{focus}。" + ("暂未看到足以确认的新活动。" if not events else f"其中，{events}给了品牌一个联系日常生活的切入点。")
+    parts = []
+    for brand, group in frame[frame.方向 != "其他"].groupby("品牌",sort=False):
+        counts = group.方向.value_counts()
+        if counts.iloc[0] >= 2:
+            parts.append(f"{brand} 主打{counts.index[0]}")
+    if parts:
+        takeaway = ""
+        if any("口语表达" in part for part in parts[:2]) and any("节日内容" in part for part in parts[:2]):
+            takeaway = "前者教人怎么接话，后者给家长和孩子创造一起用英语的机会。" if "口语表达" in parts[0] else "一边是亲子过节的活动，一边是日常聊天用得上的英语。"
+        return "，".join(parts[:2]) + "。" + takeaway
+    return f"本期样本涉及{focus}，尚不足以判断哪些做法会持续。"
+
+
+def build_brief(frame, past, weekly=False, excluded=()):
+    rule = REPORT_PROMPT["周报" if weekly else "月报"]
+    summary = brief_summary(frame, past, weekly)
+    groups = frame.groupby(["品牌","方向"])
+    pool = frame.assign(频次=groups.日期.transform("size"), 跨日=groups.日期.transform("nunique"),
+                        独立案例=~frame.原帖.isin(excluded))
+    prior = set(zip(past.品牌, past.手法))
+    pool["本周新增"] = [(brand, device) not in prior for brand, device in zip(pool.品牌,pool.手法)]
+    pool = pool[pool.手法.isin(IDEAS) | pool.方向.isin(REPORT_IDEAS)]
+    pool = pool.sort_values(rule["排序"], ascending=[False, False, weekly is False], kind="stable")
+    first = pool.drop_duplicates("品牌")
+    candidates = pd.concat([first, pool.drop(index=first.index)])
+    highlights, ideas = [], []
+    minimum, maximum = REPORT_PROMPT["字数"]
+    used = len(summary)
+    for row in candidates.itertuples():
+        options = IDEAS.get(row.手法)
+        idea = options[rule["建议"]] if options else REPORT_IDEAS[row.方向]
+        line = brief_line(row)
+        size = len(row.品牌) + len(line) + len(idea) + 1
+        if idea in ideas or used + size > maximum or not link(row.原帖).startswith("<a"):
             continue
-        index = valid[field].idxmax()
-        if len(valid) > 1:
-            picks.setdefault(index, []).append(label)
-        else:
-            picks.setdefault(index, []).append(f"仅这条有{field}数据")
-    for index in frame.sort_values(["互动数", "播放量"], ascending=False).index:
-        if len(picks) >= 3:
+        highlights.append((row.品牌, line, row.原帖))
+        ideas.append(idea)
+        used += size
+        if len(ideas) == REPORT_PROMPT["条数"] or (len(ideas) >= 2 and used >= minimum):
             break
-        picks.setdefault(index, ["其他值得关注的内容"])
-    st.caption(f"有播放量的帖子 {frame.播放量.count()} 条，点赞和评论都有记录的帖子 {frame.互动数.count()} 条。")
-    for index, labels in picks.items():
-        row = frame.loc[index]
-        action = row.CTA if "没有明确要求" not in row.CTA else ""
-        st.html(f"""<div class="story"><b>{'、'.join(labels)} · {escape(row.品牌)}</b><br>
-            {escape(row.内容)} {escape(action)}{'。' if action else ''}
-            <br><small>{row.日期:%m/%d}　{stats(row)}　{link(row.原帖)}</small></div>""")
+    return summary, highlights, ideas
+
+
+def render_brief(frame, brief, dates):
+    summary, highlights, ideas = brief
+    coverage = f"{dates} · {len(frame)} 条 · 有播放数据 {frame.播放量.count()} 条 · 有完整赞评 {frame.互动数.count()} 条"
     if len(frame) < 3:
-        st.caption("收录样本较少，暂时只能看个别案例。")
+        coverage += " · 样本有限"
+    cases = "".join(
+        f'<div class="brief-case"><b>{escape(brand)}</b>　{escape(sentence)} {link(url,"原帖")}</div>'
+        for brand,sentence,url in highlights)
+    bullets = "".join(f"<li>{escape(idea)}。</li>" for idea in ideas)
+    st.html(f"""<div class="brief-copy">
+        <small>{coverage}</small>
+        <strong>Summary｜核心总结</strong>{escape(summary)}
+        <strong>Highlights｜值得关注</strong>{cases or '暂无可引用的案例。'}
+        <strong>51Talk 可测方向</strong><ul>{bullets}</ul>{'' if bullets else '等有具体案例后再提炼。'}
+    </div>""")
 
 
-def reports(frame, key):
-    left, right = st.columns(2)
-    with left.container(border=True):
+def reports(frame, history, key):
+    tagged = report_data(history)
+    period = tagged.loc[frame.index]
+    previous = START - pd.DateOffset(months=12 if ANNUAL else 1)
+    monthly = build_brief(period, interval(tagged, previous, START-DAY))
+    st.html("""<style>
+        .st-key-brief-reports [data-testid="stVerticalBlock"]{gap:6px}
+        .brief-copy{font-size:14px;line-height:1.55;overflow-wrap:anywhere;color:#24364b}
+        .brief-copy small{color:#64748b;font-size:12px}
+        .brief-copy strong{display:block;color:#173b70;margin:10px 0 3px}
+        .brief-copy ul{margin:0;padding-left:20px}
+        .brief-copy li{margin:2px 0}
+        .brief-case{border-left:3px solid #ffd43b;padding-left:9px;margin:6px 0}
+        .brief-case a{color:#2864b7;font-size:12px;white-space:nowrap;text-decoration:none}
+    </style>""")
+    left, right = st.columns(2, gap="medium")
+    with left:
         st.subheader("年度总结 · Annual Report" if ANNUAL else "月报 · Monthly Report")
-        st.caption(f"{START:%Y/%m/%d} – {END:%Y/%m/%d}　·　收录 {len(frame)} 条")
-        social_summary(frame)
-    with right.container(border=True):
-        st.subheader("周报 · Weekly Report")
+        render_brief(period, monthly, f"{START:%Y/%m/%d} – {END:%m/%d}" if END>=START else PERIOD)
+    with right:
         options = weeks(START, END)
         if not options:
+            st.subheader("周报 · Weekly Report")
             st.caption("所选时间尚无数据。")
             return
         latest = frame.日期.max() if len(frame) else END
         default = next(index for index, bounds in enumerate(options.values()) if bounds[0] <= latest <= bounds[1])
-        chosen = st.selectbox("自然周", list(options), index=default, key=f"{key}-{PERIOD}-{latest}", label_visibility="collapsed")
+        heading, picker = st.columns([2,3])
+        heading.subheader("周报 · Weekly Report")
+        chosen = picker.selectbox("自然周", list(options), index=default, key=f"{key}-{PERIOD}-{latest}", label_visibility="collapsed")
         start, end = options[chosen]
-        week = interval(frame, start, end)
-        st.caption(f"周一至周日 · 本期收录 {len(week)} 条")
-        social_summary(week)
+        monday = start - start.weekday()*DAY
+        week = interval(period,start,end)
+        weekly = build_brief(week, interval(tagged,monday-7*DAY,monday-DAY), True,
+                             [case[2] for case in monthly[1]])
+        render_brief(week, weekly, f"{start:%m/%d} – {end:%m/%d}")
 
 
 def records(frame, key, ranked=False):
@@ -327,7 +490,6 @@ def top(frame, field, count):
 
 
 def performance(frame):
-    st.subheader("竞品官号表现")
     summary = []
     for (brand, platform), group in frame.groupby(["品牌","平台"]):
         views, interactions = group.播放量, group.互动数
@@ -355,54 +517,163 @@ def performance(frame):
                 st.caption(f"这条占品牌已知播放的 {best.播放量/series.iloc[0]:.0%}，单帖中位数 {fmt(group.播放量.median())}。")
 
 
+SOCIAL_SECTIONS = {
+    "reports": "周报与月报", "brands": "品牌监测概览", "posts": "具体发帖",
+    "performance": "竞品官号表现", "views": "高播放榜", "engagement": "高互动榜", "updates": "数据更新",
+}
+
+KOL_THEME = """
+        :root{--paper:#f4f7fb;--line:#e2e8f0;--accent:#2864b7;--ink:#24364b;
+              --muted:#64748b;--soft:#eaf2fc;--navy:#173b70;--yellow:#ffd43b}
+        .wrap{width:min(1420px,calc(100% - 36px))}
+        header{background:var(--navy);color:white;border-radius:12px 12px 0 0}
+        .top{border-color:#42618e}.top strong{color:var(--yellow)}
+        .top span,.top a,.hero p{color:#d6e7ff}.scope span{border-color:#7493bc}
+        nav a,h2,h3,.tag,.stat span,td strong{color:var(--navy)}
+        nav a:hover{color:var(--accent);text-decoration-color:var(--yellow)}
+        th{background:var(--soft);color:var(--navy)}
+        tbody tr:nth-child(even),.empty{background:#f8faff}
+        .notice{background:#fff8df;color:#785311;border-color:var(--yellow)}
+        .control{border-color:#cbd8e9}.bar{background:var(--accent)}
+        :focus-visible,.file-label:focus-within{outline-color:var(--accent)!important}
+        #kol-chart [role="img"]{background:var(--soft)!important}
+        #kol-chart span[style*="#174e3b"]{background:var(--navy)!important}
+        #kol-chart span[style*="#28866b"]{background:var(--accent)!important}
+        #kol-chart span[style*="#567ab2"]{background:#9dc6fb!important;color:var(--navy)!important}
+        #kol-chart span[style*="#a46b29"]{background:var(--yellow)!important;color:var(--navy)!important}
+        .top{min-height:42px}.hero{padding:20px 0}.hero h1{font-size:clamp(25px,3vw,36px)}
+        nav .wrap{gap:20px}.panel{border-radius:12px}main{padding-top:18px}
+"""
+
+
+def social_header():
+    source = kol_dashboard().read_text(encoding="utf-8")
+    base = source.split("<style>", 1)[1].split("</style>", 1)[0]
+    header = source.split("<header>", 1)[1].split("</header>", 1)[0]
+    header = header.replace("拉美竞品 KOL 监测", "拉美竞品社媒监测").replace(
+        "对照竞品达人合作，查看原帖、播放表现和受众画像。",
+        "追踪竞品社媒动态、内容策略及帖子表现，发现值得关注的营销趋势与内容创意。",
+    ).replace("Instagram 与 YouTube", f"{len(BRANDS)}家核心竞品")
+    links = "".join(f'<a href="#social-{slug}" target="_self">{label}</a>' for slug,label in SOCIAL_SECTIONS.items())
+    theme = (base + KOL_THEME).replace(":root", ":scope").replace("body{", ":scope{")
+    st.html(f"""<style>
+    @scope (.social-shell) {{
+        {theme}
+        .hero h1 {{color:white!important;font-size:clamp(25px,3vw,36px)!important;padding:0}}
+        .hero p {{font:inherit;margin:8px 0 0}}
+        nav a {{color:var(--navy)!important;text-decoration:none!important;font:inherit;font-weight:650}}
+        nav a[aria-current] {{box-shadow:inset 0 -3px var(--yellow)}}
+    }}
+    div:has(> .st-key-social-nav) {{position:sticky;top:3.75rem;z-index:50;margin-top:-1rem}}
+    [class*="st-key-brief-"] {{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:21px 23px}}
+    [class*="st-key-brief-"] .radar {{padding:0;border:none}}
+    .social-heading {{scroll-margin-top:140px;font-size:20px;font-weight:700;color:#173b70}}
+    .st-key-brief-reports h3 {{font-size:16px!important;padding:0}}
+    @media(max-width:700px){{[class*="st-key-brief-"]{{padding:14px}}}}
+    </style><div class="social-shell"><header>{header}</header></div>""")
+    with st.container(key="social-nav"):
+        st.html(f'<div class="social-shell"><nav aria-label="社媒模块"><div class="wrap">{links}</div></nav></div>')
+
+
+def social_navigation():
+    st.html("""<script>
+    (() => {
+      const nav = document.querySelector('.st-key-social-nav nav');
+      if (!nav) return;
+      const links = Array.from(nav.querySelectorAll('a'));
+      const targets = links.map(link => document.getElementById(link.hash.slice(1)));
+      if (targets.some(target => !target)) return;
+      window.socialScroll?.abort();
+      const control = new AbortController();
+      window.socialScroll = control;
+      const select = active => {
+        for (const link of links) {
+          if (link === active) link.setAttribute('aria-current','location');
+          else link.removeAttribute('aria-current');
+        }
+      };
+      const track = () => {
+        if (!nav.isConnected) return control.abort();
+        const main = nav.closest('.stMain');
+        if (main && main.scrollTop + main.clientHeight >= main.scrollHeight - 2) {
+          select(links.at(-1));
+          return;
+        }
+        const active = targets.findLastIndex(target => target.getBoundingClientRect().top <= 150);
+        select(links[Math.max(active,0)]);
+      };
+      links.forEach((link,index) => link.addEventListener('click', event => {
+        event.preventDefault();
+        targets[index].scrollIntoView({block:'start'});
+        select(link);
+      }, {signal:control.signal}));
+      document.addEventListener('scroll', track, {capture:true,signal:control.signal});
+      track();
+    })();
+    </script>""", unsafe_allow_javascript=True)
+
+
+def section_heading(slug):
+    st.html(f'<div role="heading" aria-level="2" class="social-heading" id="social-{slug}">{SOCIAL_SECTIONS[slug]}</div>')
+
+
 def official():
-    st.subheader("社媒周报与月报")
     directory = pd.DataFrame([dict(品牌=brand, 平台="Instagram", 账号=handle, 粉丝=followers)
                               for handle,(brand,followers) in PROFILES.items()])
-    panel = st.container()
-    filters = st.container()
-    with filters:
-        st.subheader("品牌监测概览")
+    panel = st.container(key="brief-reports")
+    with st.container(key="brief-brands"):
+        section_heading("brands")
         directory = pick(directory, ["品牌","平台"], "directory")
-    history = SOCIAL_ALL[SOCIAL_ALL.账号.isin(directory.账号)]
-    frame = interval(history, START, END)
+        history = SOCIAL_ALL[SOCIAL_ALL.账号.isin(directory.账号)]
+        frame = interval(history, START, END)
+        table(["品牌","平台","官方账号","主页","粉丝约数","账号收录","品牌合计","主页核对"], [
+            [row.品牌,row.平台,row.账号,link("https://www.instagram.com/"+row.账号[1:]+"/","查看账号"),
+             fmt(row.粉丝),sum(frame.账号 == row.账号),sum(frame.品牌 == row.品牌),PROFILE_DATE]
+            for row in directory.itertuples()])
+        st.caption("0 表示本期未收录。Preply 全球号只纳入明确涉及西语的帖子。Cambly 美洲号的历史记录停在 2023 年。")
     with panel:
-        reports(frame, "social")
-    table(["品牌","平台","官方账号","主页","粉丝约数","账号收录","品牌合计","主页核对"], [
-        [row.品牌,row.平台,row.账号,link("https://www.instagram.com/"+row.账号[1:]+"/","查看账号"),
-         fmt(row.粉丝),sum(frame.账号 == row.账号),sum(frame.品牌 == row.品牌),PROFILE_DATE]
-        for row in directory.itertuples()])
-    st.caption("0 表示本期未收录。Preply 全球号只纳入明确涉及西语的帖子。Cambly 美洲号的历史记录停在 2023 年。")
-    st.subheader("具体发帖")
-    frame = pick(frame, ["分类","形式","层级"], "details")
-    search, sort = st.columns([2,1])
-    query = search.text_input("搜索账号、主题或内容")
-    if query:
-        frame = frame[frame[["账号","主题","内容","CTA"]].agg(" ".join,axis=1).str.contains(query,regex=False,case=False)]
-    order = sort.selectbox("降序排列", ["发布日期", *METRICS])
-    frame = frame.sort_values("日期" if order=="发布日期" else order, ascending=False)
-    st.caption(f"收录 {len(frame)} 条 · 内容依据配文和公开记录整理。下方官号表现沿用这些筛选条件。")
-    records(frame, "social-page")
-    st.download_button("导出 CSV", frame.rename(columns={"日期":"发布日期"}).to_csv(index=False,na_rep=NA).encode("utf-8-sig"), f"social-{PERIOD}.csv")
-    performance(frame)
-    st.subheader("数据更新")
-    st.caption("每周一核查公开来源。主页粉丝数为核对日约数，历史帖子按同一粉丝快照计算。")
-    if st.button("重新读取数据并生成报告"):
-        load_posts.clear()
-        findings.clear()
-        st.rerun()
-    st.link_button("打开 Modash 查询官号", MODASH_URL)
-    with st.expander("Modash 官号数据"):
-        st.caption("2026-12-16 核对 · 以下是 Modash 账号报告中的 Reels 指标，使用报告自己的样本和口径。")
-        modash = pd.DataFrame([
-            ["@openenglish", 19563, 0.0, 15],
-            ["@efenglishlive_espanol", 1492, 0.02, 1],
-            ["@camblyamericas", 1102, 0.03, None],
-        ], columns=["账号", "平均播放量", "互动率（报告显示）", "平均评论"])
-        st.dataframe(
-            modash[modash["账号"].isin(directory["账号"])], hide_index=True,
-            column_config={"互动率（报告显示）": st.column_config.NumberColumn(format="%.2f%%", step=0.01)},
-        )
+        section_heading("reports")
+        reports(frame, history, "social")
+    with st.container(key="brief-posts"):
+        section_heading("posts")
+        frame = pick(frame, ["分类","形式","层级"], "details")
+        search, sort = st.columns([2,1])
+        query = search.text_input("搜索账号、主题或内容")
+        if query:
+            frame = frame[frame[["账号","主题","内容","CTA"]].agg(" ".join,axis=1).str.contains(query,regex=False,case=False)]
+        order = sort.selectbox("降序排列", ["发布日期", *METRICS])
+        frame = frame.sort_values("日期" if order=="发布日期" else order, ascending=False)
+        st.caption(f"收录 {len(frame)} 条 · 内容依据配文和公开记录整理。下方官号表现沿用这些筛选条件。")
+        records(frame, "social-page")
+        st.download_button("导出 CSV", frame.rename(columns={"日期":"发布日期"}).to_csv(index=False,na_rep=NA).encode("utf-8-sig"), f"social-{PERIOD}.csv")
+    with st.container(key="brief-performance"):
+        section_heading("performance")
+        performance(frame)
+    for slug, field in [("views","播放量"), ("engagement","互动数")]:
+        with st.container(key="brief-"+slug):
+            section_heading(slug)
+            st.caption(f"{PERIOD} · 有效 {frame[field].count()} 条 · 按{field}降序展示前 10 条")
+            records(top(frame, field, 10), slug, ranked=True)
+    with st.container(key="brief-updates"):
+        section_heading("updates")
+        st.caption("每周一核查公开来源。主页粉丝数为核对日约数，历史帖子按同一粉丝快照计算。")
+        if st.button("重新读取数据并生成报告"):
+            load_posts.clear()
+            findings.clear()
+            st.rerun()
+        st.link_button("打开 Modash 查询官号", MODASH_URL)
+        with st.expander("Modash 官号数据"):
+            st.caption("2026-12-16 核对 · 以下是 Modash 账号报告中的 Reels 指标，使用报告自己的样本和口径。")
+            modash = pd.DataFrame([
+                ["@openenglish", 19563, 0.0, 15],
+                ["@efenglishlive_espanol", 1492, 0.02, 1],
+                ["@camblyamericas", 1102, 0.03, None],
+            ], columns=["账号", "平均播放量", "互动率（报告显示）", "平均评论"])
+            st.dataframe(
+                modash[modash["账号"].isin(directory["账号"])], hide_index=True,
+                column_config={"互动率（报告显示）": st.column_config.NumberColumn(format="%.2f%%", step=0.01)},
+            )
+    social_navigation()
 
 
 def common(frame, field, count=2):
@@ -541,28 +812,7 @@ def creators():
         '(yearFilter.value === "unknown"',
         1,
     ).replace('yearFilter.value = "2026";', 'yearFilter.value = "rolling-year";', 1)
-    html = html.replace("</head>", """<style>
-        :root{--paper:#f4f7fb;--line:#e2e8f0;--accent:#2864b7;--ink:#24364b;
-              --muted:#64748b;--soft:#eaf2fc;--navy:#173b70;--yellow:#ffd43b}
-        .wrap{width:min(1420px,calc(100% - 36px))}
-        header{background:var(--navy);color:white;border-radius:12px 12px 0 0}
-        .top{border-color:#42618e}.top strong{color:var(--yellow)}
-        .top span,.top a,.hero p{color:#d6e7ff}.scope span{border-color:#7493bc}
-        nav a,h2,h3,.tag,.stat span,td strong{color:var(--navy)}
-        nav a:hover{color:var(--accent);text-decoration-color:var(--yellow)}
-        th{background:var(--soft);color:var(--navy)}
-        tbody tr:nth-child(even),.empty{background:#f8faff}
-        .notice{background:#fff8df;color:#785311;border-color:var(--yellow)}
-        .control{border-color:#cbd8e9}.bar{background:var(--accent)}
-        :focus-visible,.file-label:focus-within{outline-color:var(--accent)!important}
-        #kol-chart [role="img"]{background:var(--soft)!important}
-        #kol-chart span[style*="#174e3b"]{background:var(--navy)!important}
-        #kol-chart span[style*="#28866b"]{background:var(--accent)!important}
-        #kol-chart span[style*="#567ab2"]{background:#9dc6fb!important;color:var(--navy)!important}
-        #kol-chart span[style*="#a46b29"]{background:var(--yellow)!important;color:var(--navy)!important}
-        .top{min-height:42px}.hero{padding:20px 0}.hero h1{font-size:clamp(25px,3vw,36px)}
-        nav .wrap{gap:20px}.panel{border-radius:12px}main{padding-top:18px}
-    </style></head>""", 1)
+    html = html.replace("</head>", "<style>" + KOL_THEME + "</style></head>", 1)
     components.html(html, height=1000, scrolling=True)
 
 
@@ -596,16 +846,22 @@ def run_dashboard(kol_home=False):
     global START, END, ALL, SOCIAL_ALL, KOL_ALL, CURRENT, SOCIAL, KOL, ANNUAL, PERIOD, VERSION
     st.set_page_config(page_title="51Talk · 拉美竞品监测", layout="wide", initial_sidebar_state="expanded")
     st.markdown(STYLE,unsafe_allow_html=True)
-    st.html('<div class="mast"><strong>51Talk</strong><div>LATAM Marketing Radar<small>Competitor Intelligence Dashboard</small></div></div>')
     pages = [st.Page(overview,title="总览",default=True),st.Page(official,title="社媒",url_path="official"),
              st.Page(creators,title="KOL",url_path="creators"),st.Page(insights,title="洞察",url_path="insights")]
     selected = st.navigation(pages, position="sidebar")
+    if selected.title != "社媒":
+        st.html('<div class="mast"><strong>51Talk</strong><div>LATAM Marketing Radar<small>Competitor Intelligence Dashboard</small></div></div>')
     if selected.title == "KOL":
         selected.run()
         return
     now = pd.Timestamp.now(tz="Asia/Shanghai")
-    title,year,month = st.columns([5,1.4,1.5])
-    title.title(selected.title)
+    if selected.title == "社媒":
+        st.title(selected.title)
+        social_header()
+        year, month = st.columns(2)
+    else:
+        title,year,month = st.columns([5,1.4,1.5])
+        title.title(selected.title)
     years = sorted({now.year, AS_OF.year, *(int(row[2][:4]) for row in DATA["posts"]+DATA["grid_posts"])},reverse=True)
     chosen = year.selectbox("年份",years,index=years.index(now.year),key="year",label_visibility="collapsed")
     index = month.selectbox("统计周期",range(13),index=now.month,format_func=lambda value: f"{value}月" if value else "全年",key="month",label_visibility="collapsed")
