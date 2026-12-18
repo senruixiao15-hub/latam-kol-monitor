@@ -1,0 +1,41 @@
+name: LATAM Mini Week
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 12月14日至18日试发正文
+        type: string
+        required: true
+permissions:
+  contents: write
+concurrency: mini-week-20261218
+jobs:
+  send:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Send once and verify DingTalk receipt
+        env:
+          MESSAGE: ${{ inputs.message }}
+          DING_WEBHOOK: ${{ secrets.DING_WEBHOOK }}
+          DING_SECRET: ${{ secrets.DING_SECRET }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from latam_digest import send
+          key = "mini-week-20261218"
+          marker = Path(".latam-delivery") / key
+          if marker.exists():
+              raise SystemExit("Already attempted")
+          body = os.environ["MESSAGE"].replace(r"\n", "\n")
+          send("51Talk LATAM｜竞品小周报", body, key)
+          if marker.read_text().strip() != "sent":
+              raise SystemExit("Receipt missing")
+          print("DingTalk confirmed")
+          PY
