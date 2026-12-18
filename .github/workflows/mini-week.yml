@@ -42,8 +42,8 @@ jobs:
           latam_digest.request = checked_request
           for name in ("DING_WEBHOOK", "DING_SECRET"):
               os.environ[name] = os.environ[name].strip()
-          key = "mini-week-20261218-group2-retry"
-          if Path(".latam-delivery/mini-week-20261218-group2").read_text().strip() != "pending":
+          key = "mini-week-20261218-group2-rekey"
+          if Path(".latam-delivery/mini-week-20261218-group2-retry").read_text().strip() != "pending":
               raise SystemExit("Unexpected previous status")
           marker = Path(".latam-delivery") / key
           if marker.exists():
