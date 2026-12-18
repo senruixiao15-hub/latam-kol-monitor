@@ -68,13 +68,26 @@ def main():
                 print("Already delivered")
                 return
             raise RuntimeError("发送结果待核实，防止重复推送")
-        sync(today-DAY)
+        if os.getenv("FEED_URL"):
+            sync(today-DAY)
     seen = set()
     if not preview:
         for file in ARCHIVE.glob("*.json"):
-            if (lock.parent/file.stem).read_text().strip() == "sent":
+            marker = lock.parent/file.stem
+            if marker.exists() and marker.read_text().strip() == "sent":
                 seen.update(json.loads(file.read_text())["urls"])
-    title,body,urls = report(kind,today,records(),seen)
+    rows = records()
+    title,body,urls = report(kind,today,rows,seen)
+    current = [row for row in rows if start <= row["day"] <= end]
+    if not current:
+        body = (f"### 🐣 {title}\n\n📅 {start} – {end}\n\n"
+                "看板暂缺本期官号和 KOL 数据，无法确认竞品发布情况。\n\n"
+                f"🔗 [查看完整看板]({rules.DASHBOARD})")
+    elif not os.getenv("FEED_URL"):
+        notice = "仅统计看板已收录内容，数据可能不完整。"
+        if not any(row["kol"] for row in current):
+            notice += "本期暂未监测到竞品发布 KOL 合作帖。"
+        body = body.replace("看板收录样本", notice, 1)
     if preview:
         Path(f"{kind}.md").write_text(body+"\n")
         if os.getenv("GITHUB_STEP_SUMMARY"):
