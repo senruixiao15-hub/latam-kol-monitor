@@ -20,8 +20,8 @@ jobs:
       - name: Send once and verify DingTalk receipt
         env:
           MESSAGE: ${{ inputs.message }}
-          DING_WEBHOOK: ${{ secrets.DING_WEBHOOK }}
-          DING_SECRET: ${{ secrets.DING_SECRET }}
+          DING_WEBHOOK: ${{ secrets.DING_WEBHOOK_2 }}
+          DING_SECRET: ${{ secrets.DING_SECRET_2 }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -29,7 +29,7 @@ jobs:
           import os
           from pathlib import Path
           from latam_digest import send
-          key = "mini-week-20261218"
+          key = "mini-week-20261218-group2"
           marker = Path(".latam-delivery") / key
           if marker.exists():
               raise SystemExit("Already attempted")
