@@ -1,6 +1,7 @@
 {
   "as_of": "2026-12-15",
   "accounts": [
+    ["Open English Junior","Instagram","@openenglishjunior","西语少儿","https://www.instagram.com/openenglishjunior/"],
     ["Open English", "Instagram", "@openenglish", "西语主号", "https://www.instagram.com/openenglish/"],
     ["Open English", "Facebook", "Open English", "西语主号", "https://www.facebook.com/openenglish/"],
     ["Preply", "Instagram", "@preply", "全球主号", "https://www.instagram.com/preply/"],
@@ -12,6 +13,7 @@
     ["Harmon Hall", "Instagram", "@harmonhallmx", "墨西哥账号", "https://www.instagram.com/harmonhallmx/"]
   ],
   "posts": [
+    ["Open English Junior","@openenglishjunior","2026-10-09","西语","图片","家长辅导作业的反差","家长想帮孩子做作业，却被孩子纠正英语。品牌邀请家长分享类似经历。","留言分享经历","https://www.instagram.com/openenglishjunior/p/DeSbJZvAUy7/"],
     ["Open English", "@openenglish", "2026-08-18", "墨西哥", "Reel", "限时促销", "强调课程随时随地可学。墨西哥限时减价 60%，并赠 Stanley 保温杯。", "了解限时优惠", "https://www.instagram.com/p/DcL_hWzkgY1/"],
     ["Cambly", "@camblyamericas", "2023-02-23", "美洲", "Reel", "英语教学", "用常见英语表达切入，强调可随时随地和母语导师学习。", "了解 Cambly", "https://www.instagram.com/p/CpA6zpOPbr-/"],
     ["EF English Live", "@efenglishlive_espanol", "2024-03-06", "西语市场", "Reel", "产品预热", "预告重新设计线上课堂，邀请用户关注后续发布。", "关注后续", "https://www.instagram.com/p/C4L6clxO0fg/"],
@@ -21,6 +23,9 @@
     ["Duolingo", "@duolingoespanol", "2026-10-18", "西语市场", "图文／视频帖", "品牌内容", "用「这个家用 Duolingo 学习」的西语文案强化日常学习场景。", null, "https://www.instagram.com/p/DendCh4lzxe/"]
   ],
   "post_details_as_of": "2026-12-15",
+  "metadata": {
+    "DeSbJZvAUy7": {"observed_at":"2026-12-18","caption":"Él: “Mom/Dad, así no se dice” · ¿Quién manda en la casa ahora?（节选）","translation":"孩子说，爸爸妈妈，这句话可不是这么说的。现在谁当家？","cta":"Cuéntanos si ya te pasó (o si te va a pasar pronto)"}
+  },
   "post_details": {
     "Dg9A0QIQMBc": ["西英词汇差异", "用 sobremesa、estrenar、consuegro 举例，教没有一词对译时怎么用英语解释。", "留言补充词汇，关注账号", null, 381, 20],
     "Dg86RsuBkTX": ["美式口语", "介绍 No big deal、I’m down、You bet 等美国日常表达。", "留言自己用过哪句，关注账号", null, 48, 1],
