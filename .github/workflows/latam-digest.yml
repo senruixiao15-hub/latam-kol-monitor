@@ -1,0 +1,43 @@
+# Manual preview uses the repository snapshot only. No schedule runs by default.
+# Settings > Secrets and variables > Actions
+# Secrets: FEED_URL, optional FEED_TOKEN. See the feed contract in latam_digest.py.
+# Variables: LATAM_SYNC=yes enables daily sync. LATAM_SEND=yes also enables delivery.
+# Only for signed DingTalk group webhooks: DING_WEBHOOK and DING_SECRET (secrets).
+# Test via manual preview then manual sync before enabling schedules. Check Actions quota.
+# A pending .latam-delivery/YYYY-MM-DD blocks duplicates. Verify receipt before removing it.
+name: LATAM Instagram digest
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview 只预览历史快照，sync 同步接口并更新看板。手动运行均不发群消息'
+        type: choice
+        options: [preview, sync]
+        default: preview
+  schedule:
+    - cron: '30 1 * * *' # 09:30 Asia/Shanghai
+permissions:
+  contents: write
+concurrency:
+  group: latam-instagram
+  cancel-in-progress: false
+jobs:
+  digest:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.LATAM_SYNC == 'yes')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh and preview
+        env:
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
+          FEED_URL: ${{ (github.event_name == 'schedule' || inputs.mode == 'sync') && secrets.FEED_URL || '' }}
+          FEED_TOKEN: ${{ (github.event_name == 'schedule' || inputs.mode == 'sync') && secrets.FEED_TOKEN || '' }}
+          ENABLE_SEND: ${{ vars.LATAM_SEND }}
+          DING_WEBHOOK: ${{ github.event_name == 'schedule' && vars.LATAM_SEND == 'yes' && secrets.DING_WEBHOOK || '' }}
+          DING_SECRET: ${{ github.event_name == 'schedule' && vars.LATAM_SEND == 'yes' && secrets.DING_SECRET || '' }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 latam_digest.py
