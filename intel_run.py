@@ -49,10 +49,13 @@ def sync(end):
     subprocess.run(["git","add","--",str(HTML),str(SOCIAL)],check=True)
 
 
+SCHEDULES = {"0 3 * * 1": "weekly", "0 3 1 * *": "monthly"}
+
+
 def main():
     now = datetime.now(TZ)
     schedule = os.getenv("SCHEDULE")
-    kind = {"0 3 * * *":"daily","0 2 * * 1":"weekly","30 1 1 * *":"monthly"}.get(schedule,os.getenv("KIND","daily"))
+    kind = SCHEDULES[schedule] if schedule else os.getenv("KIND", "daily")
     today = now.date()
     preview = not schedule
     if preview and os.getenv("AS_OF"):
