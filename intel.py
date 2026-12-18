@@ -1,0 +1,224 @@
+import json
+import os
+import re
+from collections import Counter
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from statistics import mean, median
+from zoneinfo import ZoneInfo
+import intel_rules as rules
+
+DAY = timedelta(days=1)
+TZ = ZoneInfo("Asia/Shanghai")
+SOCIAL = Path("latam_social.json")
+HTML = Path("latam-kol-monitor.html")
+SEED = re.compile(r'<script id="seed" type="application/json">(.*?)</script>', re.S)
+ARCHIVE = Path("intelligence")
+
+
+def period(kind, today):
+    end = today - DAY
+    if kind == "weekly":
+        end -= timedelta(days=today.weekday())
+        return end - 6 * DAY, end
+    if kind == "monthly":
+        end = today.replace(day=1) - DAY
+        return end.replace(day=1), end
+    return end, end
+
+
+def number(value):
+    return int(str(value)) if str(value).isdecimal() else None
+
+
+def records():
+    data = json.loads((SOCIAL if SOCIAL.exists() else Path("data") / SOCIAL).read_text())
+    html = (HTML if HTML.exists() else Path("outputs") / HTML).read_text()
+    rows = {}
+    for brand, handle, day, market, form, topic, summary, action, link, *_ in data["posts"] + data["grid_posts"]:
+        account = handle.lstrip("@")
+        if account not in rules.ACCOUNTS:
+            continue
+        code = link.rstrip("/").split("/")[-1]
+        info = data.get("metadata", {}).get(code, {})
+        title, text, _, views, likes, comments = data["post_details"].get(code, [None]*6)
+        if account == "preply" and not (info.get("spanish") or "西语" in (title or topic or "") + market):
+            continue
+        rows[code] = dict(brand=brand, account=account, day=day, form=form, title=title or topic,
+                          text=text or summary, url=link, views=views, likes=likes, comments=comments,
+                          followers=info.get("followers"), observed=info.get("observed_at", data.get("post_details_as_of")), kol=False)
+    for item in json.loads(SEED.search(html)[1]):
+        link = item["post_url"]
+        if item["brand"] not in rules.BRANDS or not item.get("published_at"):
+            continue
+        if not re.search(r"共创|#ad\b|广告|推广|佣金|合作|publicidad|优惠码|五折|折扣码", str(item.get("content_summary")) + str(item.get("verification_status")), re.I):
+            continue
+        code = link.rstrip("/").split("/")[-1]
+        rows[code] = dict(brand=item["brand"], account=item["creator"], day=item["published_at"],
+                          form=item.get("kind") or ("Reel" if "/reel/" in link else "未分类"),
+                          title="", text=item.get("content_summary"), url=link, kol=True,
+                          followers=item.get("creator_followers_approx"), observed=item.get("observed_at"),
+                          genre=item.get("creator_type"), **{key:item.get(key) for key in ("views","likes","comments")})
+    for row in rows.values():
+        row["day"] = date.fromisoformat(row["day"])
+        for key in ("views","likes","comments","followers"):
+            row[key] = number(row[key])
+        if None not in (row["likes"], row["comments"]):
+            row["interaction"] = row["likes"] + row["comments"]
+        row["copy"] = (row["title"] or "") + "。" + (row["text"] or "")
+        row["topic"], row["why"], row["idea"] = next(
+            (entry[1:] for entry in rules.TOPICS if re.search(entry[0], row["copy"])), ("其他","",""))
+    return list(rows.values())
+
+
+def rank(row, rows):
+    past = [other for other in rows if other["account"] == row["account"]
+            and row["day"] - 30*DAY <= other["day"] < row["day"] and row["form"] == other["form"]]
+    if row["observed"] and row["form"] != "未分类":
+        age = (date.fromisoformat(row["observed"][:10]) - row["day"]).days
+        comparable = [other for other in past if other["observed"] and age >= 1
+                      and abs((date.fromisoformat(other["observed"][:10])-other["day"]).days - age) <= max(1, age*.2)
+                      and (not row["followers"] or not other["followers"] or .8 <= other["followers"]/row["followers"] <= 1.2)]
+        for field, label in (("views","播放"), ("interaction","赞评")):
+            values = [other[field] for other in comparable if other.get(field) is not None]
+            if len(values) >= rules.MIN_HISTORY and mean(values) and (row.get(field) or 0) >= rules.BREAKOUT*mean(values):
+                row["lift"] = f"{label}为近30天同类均值的{row[field]/mean(values):.1f}倍"
+                return 0
+    if re.search(rules.MAJOR, row["copy"], re.I):
+        return 0
+    if row["kol"] or (len(past) >= rules.MIN_HISTORY and all(other["topic"] != row["topic"] for other in past)):
+        return 1
+    return 2
+
+
+def common(rows, field, limit=2):
+    counts = Counter(row[field] for row in rows if row.get(field) and row[field] != "其他")
+    return "、".join(f"{key} {count}条" for key,count in counts.most_common(limit))
+
+
+def change(current, previous):
+    if not current:
+        return "未收录"
+    return f"{current}条" + (f"（{current/previous-1:+.0%}）" if previous >= 3 else "")
+
+
+def choose(rows, count):
+    candidates = sorted(rows, key=lambda row:(row["priority"], not row["why"], -row["day"].toordinal()))
+    chosen = []
+    while candidates and len(chosen) < count:
+        best = min(candidates, key=lambda row: (
+            any(row["kol"] == old["kol"] for old in chosen),
+            any(row["topic"] == old["topic"] for old in chosen),
+            any(row["brand"] == old["brand"] for old in chosen), row["priority"]))
+        chosen.append(best)
+        candidates.remove(best)
+    return chosen
+
+
+def example(row, kind):
+    text = row["title"] or re.split(r"[。；]",row["text"])[0]
+    text = re.sub(r"[，,]?配文标注.*|[，,]?配文注明.*", "", text)
+    if len(text) > 42:
+        text = re.split("，",text)[0]
+    who = (" @" + row["account"]) if row["kol"] else ""
+    metric = row.get("lift") or " · ".join(f"{row[field]:,}{unit}" for field,unit in (("views","播放"),("likes","赞")) if row[field] is not None)
+    if kind == "weekly" and not metric:
+        metric = "表现未公开"
+    extra = " · " + metric if metric else ""
+    why = "。"+row["why"] if kind != "daily" and row["why"] else ""
+    if text.endswith(("？","！","。")):
+        why = why.lstrip("。")
+    return f"▪️ **{row['brand']}**{who}｜{text}{why}{extra} [原帖]({row['url']})"
+
+
+def report(kind, today, rows, seen=()):
+    start,end = period(kind,today)
+    prior,_ = period(kind,start)
+    current = [row for row in rows if start <= row["day"] <= end]
+    before = [row for row in rows if prior <= row["day"] < start]
+    official = [row for row in current if not row["kol"]]
+    creators = [row for row in current if row["kol"]]
+    for row in current:
+        row["priority"] = rank(row,rows)
+    eligible = [row for row in current if re.search("[一-龥]",row["copy"]) and
+                re.fullmatch(r"https://(?:www\.)?(?:instagram\.com/(?:[\w.]+/)?(?:reel|p|tv)/[\w-]+/?|youtube\.com/watch\?v=[\w-]+)",row["url"]) and
+                (row["url"] not in seen or row.get("lift")) and (kind != "daily" or row["priority"] < 2)]
+    cases = choose(eligible, 2 if kind == "daily" else 3)
+    ideas = list(dict.fromkeys(row["idea"] for row in cases if row["idea"]))
+    title = f"{rules.NAME}｜竞品{rules.TITLES[kind]}"
+    dates = str(start) if start == end else f"{start} – {end}"
+    parts = [f"### 🐣 {title}", f"📅 {dates} · 看板收录样本"]
+    def section(index, *lines):
+        if any(lines):
+            parts.append("**"+rules.SECTIONS[kind][index]+"**")
+            parts.extend(line for line in lines if line)
+    old_kol = sum(row["kol"] for row in before)
+    totals = f"官号{change(len(official),len(before)-old_kol)}，KOL合作{change(len(creators),old_kol)}"
+    active = common(current,"brand",1)
+    examples = [example(row,kind) for row in cases]
+    if kind == "daily":
+        focus = common(current,"topic")
+        section(0, f"收录{len(set(row['brand'] for row in current))}个品牌的动态，{totals}。" + (f"主要涉及{focus}。" if focus else "") if current else "本期台账未收录可核实的动态，实际发布情况未知。")
+        section(1,*examples)
+        if ideas and any(row["priority"] == 0 for row in cases):
+            section(2,ideas[0]+"。")
+    else:
+        overview = totals + (f"。收录最多的是{active}。" if active else "。")
+        overview += "环比仅反映收录量，上期不足3条不算增幅。"
+        if kind == "weekly":
+            section(0,overview)
+            section(1,*examples)
+            lessons = []
+            if official:
+                lessons.append(f"官号以{common(official,'brand',1)}为主，涉及{common(official,'topic') or '多种主题'}。")
+            if any(row["topic"]=="教材优惠" for row in official) and any(row["topic"]=="报名优惠" for row in official):
+                lessons.append("同样做促销，一家讲教材能省多少钱，另一家解释哪些套餐打折。家长可以直接判断自己能否享受优惠。")
+            if creators:
+                lessons.append(f"{len(set(row['account'] for row in creators))}位达人参与推广，切入点包括{common(creators,'topic') or '品牌介绍'}。")
+            if any(row.get("lift") for row in current):
+                lessons.append("同账号同形式出现异常增长，值得复盘开场。")
+            section(2,*lessons)
+            section(3,*["- "+idea+"。" for idea in ideas[:2]])
+        else:
+            views = [row for row in current if row["views"] is not None]
+            medians = {}
+            for brand in {row["brand"] for row in official}:
+                values = [row["views"] for row in official if row["brand"] == brand and row["views"] is not None]
+                if len(values) >= 3:
+                    medians[brand] = median(values)
+            top = max(medians,key=medians.get) if len(medians)>1 else None
+            performance = (f"{len(views)}条有播放数据，其中{sum(row['views']>=1000000 for row in views)}条过百万。" if views else "播放数据缺失。")
+            performance += f"官号播放中位数最高为{top}（{medians[top]:,.0f}）。" if top else "可比官号不足，暂无法比较播放中位数。"
+            section(0,overview+performance)
+            moves = []
+            for brand,_ in Counter(row["brand"] for row in current).most_common(3):
+                subset = [row for row in current if row["brand"] == brand]
+                topics = common(subset,"topic")
+                if topics:
+                    channels = common([dict(channel="达人" if row["kol"] else "官号") for row in subset],"channel")
+                    moves.append(f"**{brand}**｜{channels}，涉及{topics}。")
+            section(1,*moves or ["品牌样本不足。"])
+            social = f"官号在{len(set(row['day'] for row in official))}天内有更新，{common(official,'form')}。" if official else "官号样本不足。"
+            promos = [row for row in official if re.search(rules.MAJOR,row["copy"],re.I)]
+            if promos:
+                social += f"{len(promos)}条重点活动内容集中在{min(row['day'] for row in promos):%m月%d日}至{max(row['day'] for row in promos):%m月%d日}。"
+            if any("进度报告" in row["copy"] and "八折" in row["copy"] for row in official):
+                social += "有品牌把学习进度报告和八折方案放在一起，既讲孩子上课后家长能看到什么，也讲报名门槛。"
+            section(2,social)
+            tiers = Counter()
+            for actor in {row["account"]:row for row in creators}.values():
+                fans = actor["followers"]
+                if fans is not None:
+                    tiers[next(label for size,label in [(1000000,"Mega"),(500000,"Macro"),(100000,"Micro"),(0,"Nano")] if fans>=size)] += 1
+            mix = "、".join(f"{label} {num}人" for label,num in tiers.items())
+            genres = common(creators,"genre")
+            codes = sum("五折" in row["copy"] for row in creators)
+            section(3,(f"合作涉及{len(set(row['account'] for row in creators))}位达人。"+(f"已知粉丝量的有{mix}。" if mix else "")+(f"{codes}条推广提到五折，值得关注达人如何从学习难题引出试听价格。" if codes else "")+
+                       (f"类型以{genres}为主。" if genres else "达人类型记录不足。")+f"内容涉及{common(creators,'topic') or '品牌介绍'}。") if creators else "合作样本不足。")
+            section(4,*examples or ["缺少可核实案例。"])
+            actions = [f"**{label}**｜{idea}。" for label,idea in zip(("社媒","KOL"),ideas)]
+            if ideas:
+                actions.append(f"**Campaign**｜面向{rules.MARKET}，围绕「{next(row['topic'] for row in cases if row['idea'])}」征集家庭故事，引导预约{rules.PRODUCT}。")
+            section(5,*actions or ["待补充案例后再制定计划。"])
+    parts.append(f"🔗 [查看完整看板]({rules.DASHBOARD})")
+    return title,"\n\n".join(parts),[row["url"] for row in cases]
