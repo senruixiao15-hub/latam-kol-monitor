@@ -94,7 +94,7 @@ def load_posts(data, html, version):
             summary = "配文把星期五和薯条联系在一起。仅凭配文无法判断画面里的笑点或产品露出。"
             values = [values[0], summary, *values[2:]]
         rows.append(describe(dict(品牌=brand, 账号=handle, 日期=date, 市场=market, 形式=kind,
-            主题=values[0] or topic, 内容=values[1] or summary, CTA=values[2] or cta or NA,
+            主题=values[0] or topic, 内容=values[1] or summary, CTA=plain_action(values[2] or cta),
             原帖=url, 来源="社媒官号", 日期来源=source[0] if source else "原帖", 平台="Instagram",
             播放量=values[3], 点赞=values[4], 评论=values[5], 分享=extra.get("shares"),
             粉丝=PROFILES[handle][1], 更新=extra.get("observed_at", data["post_details_as_of"]),
@@ -226,13 +226,59 @@ def report(frame, previous, period):
     return cards
 
 
-def reports(frame, history, key):
+def plain_action(action):
+    if not action or action == NA or "未见明确" in action:
+        return "配文没有明确要求观众做什么"
+    if "未给出" in action:
+        return "提到了优惠，但没说明怎么领"
+    return {
+        "回答是哪一个": "请观众选出自己认为正确的答案",
+        "滑动查看": "请观众向左滑，继续看下一张图",
+        "滑动轮播查看": "请观众滑动图片看完整内容",
+        "点爱心，留意下一集": "希望观众点赞，继续关注下一集",
+        "留言选牌，@其他妈妈对比结果": "请妈妈们留言说选了哪张牌，再邀请其他妈妈一起对答案",
+        "评论「+」预约免费一对一试听": "想免费试听一对一课程，可以在评论区回复“+”",
+        "留言答对几条，@朋友，关注账号": "请观众留言说答对了几题，邀请朋友来挑战，并关注账号",
+        "留言补充词汇，关注账号": "请观众在评论区补充例词，并关注账号",
+        "用 PURPLE20 领折扣，点主页链接预约免费试听": "用优惠码 PURPLE20 享受折扣，免费试听可在主页预约",
+    }.get(action, action.replace("点主页链接", "点击账号主页的链接").replace("@朋友", "邀请朋友"))
+
+
+def social_summary(frame):
+    if frame.empty:
+        st.caption("这段时间还没有收录帖子。")
+        return
+    picks = {}
+    for field, label in [("播放量", "播放最多"), ("互动数", "点赞和评论合计最多"), ("评论", "评论最多")]:
+        valid = frame.dropna(subset=[field])
+        if valid.empty:
+            continue
+        index = valid[field].idxmax()
+        if len(valid) > 1:
+            picks.setdefault(index, []).append(label)
+        else:
+            picks.setdefault(index, []).append(f"仅这条有{field}数据")
+    for index in frame.sort_values(["互动数", "播放量"], ascending=False).index:
+        if len(picks) >= 3:
+            break
+        picks.setdefault(index, ["其他值得关注的内容"])
+    st.caption(f"有播放量的帖子 {frame.播放量.count()} 条，点赞和评论都有记录的帖子 {frame.互动数.count()} 条。")
+    for index, labels in picks.items():
+        row = frame.loc[index]
+        action = row.CTA if "没有明确要求" not in row.CTA else ""
+        st.html(f"""<div class="story"><b>{'、'.join(labels)} · {escape(row.品牌)}</b><br>
+            {escape(row.内容)} {escape(action)}{'。' if action else ''}
+            <br><small>{row.日期:%m/%d}　{stats(row)}　{link(row.原帖)}</small></div>""")
+    if len(frame) < 3:
+        st.caption("收录样本较少，暂时只能看个别案例。")
+
+
+def reports(frame, key):
     left, right = st.columns(2)
     with left.container(border=True):
         st.subheader("年度总结 · Annual Report" if ANNUAL else "月报 · Monthly Report")
         st.caption(f"{START:%Y/%m/%d} – {END:%Y/%m/%d}　·　收录 {len(frame)} 条")
-        prev = START - pd.DateOffset(months=12 if ANNUAL else 1)
-        report(frame, interval(history, prev, START-DAY), PERIOD)
+        social_summary(frame)
     with right.container(border=True):
         st.subheader("周报 · Weekly Report")
         options = weeks(START, END)
@@ -244,9 +290,8 @@ def reports(frame, history, key):
         chosen = st.selectbox("自然周", list(options), index=default, key=f"{key}-{PERIOD}-{latest}", label_visibility="collapsed")
         start, end = options[chosen]
         week = interval(frame, start, end)
-        monday = start - start.weekday()*DAY
         st.caption(f"周一至周日 · 本期收录 {len(week)} 条")
-        report(week, interval(history, monday-7*DAY, monday-DAY), chosen)
+        social_summary(week)
 
 
 def records(frame, key, ranked=False):
@@ -270,7 +315,7 @@ def records(frame, key, ranked=False):
             label += f"<br>{escape(row.类型)}"
         metrics = "<br>".join(field+" "+fmt(row[field],field) for field in ["播放量","互动数","播放互动率","点赞","评论"])
         rows.append([label, body, f'<div class="highlight">{row.亮点}</div>', metrics, escape(row.CTA), link(row.原帖)])
-    table(["发布日期 / 品牌","内容","Highlight","表现","CTA","原帖"], rows)
+    table(["发布日期 / 品牌","内容","Highlight","表现","希望观众做什么","原帖"], rows)
 
 
 def pick(frame, fields, key):
@@ -326,7 +371,7 @@ def official():
     history = SOCIAL_ALL[SOCIAL_ALL.账号.isin(directory.账号)]
     frame = interval(history, START, END)
     with panel:
-        reports(frame, history, "social")
+        reports(frame, "social")
     table(["品牌","平台","官方账号","主页","粉丝约数","账号收录","品牌合计","主页核对"], [
         [row.品牌,row.平台,row.账号,link("https://www.instagram.com/"+row.账号[1:]+"/","查看账号"),
          fmt(row.粉丝),sum(frame.账号 == row.账号),sum(frame.品牌 == row.品牌),PROFILE_DATE]
@@ -340,14 +385,10 @@ def official():
         frame = frame[frame[["账号","主题","内容","CTA"]].agg(" ".join,axis=1).str.contains(query,regex=False,case=False)]
     order = sort.selectbox("降序排列", ["发布日期", *METRICS])
     frame = frame.sort_values("日期" if order=="发布日期" else order, ascending=False)
-    st.caption(f"收录 {len(frame)} 条 · 内容依据现有配文和公开记录整理，分类、层级与亮点为编辑解读。下方表现和榜单沿用这些筛选条件。")
+    st.caption(f"收录 {len(frame)} 条 · 内容依据配文和公开记录整理。下方官号表现沿用这些筛选条件。")
     records(frame, "social-page")
     st.download_button("导出 CSV", frame.rename(columns={"日期":"发布日期"}).to_csv(index=False,na_rep=NA).encode("utf-8-sig"), f"social-{PERIOD}.csv")
     performance(frame)
-    st.subheader("高播放及高互动帖子")
-    metric = st.radio("TOP 10", METRICS, horizontal=True)
-    st.caption(f"{metric} · {frame[metric].count()} 条有数据")
-    records(top(frame,metric,10), "social-top", True)
     st.subheader("数据更新")
     st.caption("每周一核查公开来源。主页粉丝数为核对日约数，历史帖子按同一粉丝快照计算。")
     if st.button("重新读取数据并生成报告"):
@@ -486,25 +527,32 @@ def insights():
 
 
 def creators():
-    reports(KOL, KOL_ALL, "kol")
-    st.caption("达人类型按合作内容初判。历史报告、编辑和导入保留在下方，浏览器草稿仅在本机生效。")
-    table(["合作品牌","去重达人","主要内容方向","案例"],[
-        [brand,len(group.drop_duplicates(["平台","账号"])),common(group,"类型"),link(group.iloc[0].原帖)]
-        for brand,group in KOL.groupby("品牌")])
-    html = kol_dashboard().read_text(encoding="utf-8")
+    KOL_YEAR_START = (AS_OF - pd.DateOffset(years=1) + DAY).date().isoformat()
+    RECENT_END = AS_OF.date().isoformat()
+    st.title("KOL 合作")
+    dashboard = kol_dashboard()
+    if dashboard.parent != ROOT:
+        st.caption("当前预览使用已同步的 KOL 台账。")
+    html = dashboard.read_text(encoding="utf-8")
+    html = html.replace(
+        'id="year-filter" class="control">',
+        f'id="year-filter" class="control"><option value="rolling-year" selected>近一年</option>',
+        1,
+    ).replace(
+        '(!yearFilter.value || (yearFilter.value === "unknown"',
+        f'(!yearFilter.value || (yearFilter.value === "rolling-year" && '
+        f'row.published_at >= "{KOL_YEAR_START}" && row.published_at <= "{RECENT_END}") || '
+        '(yearFilter.value === "unknown"',
+        1,
+    ).replace('yearFilter.value = "2026";', 'yearFilter.value = "rolling-year";', 1)
     html = html.replace("</head>", """<style>
-        :root{--paper:#f4f7fb;--line:#e2e8f0;--accent:#2864b7}
-        header,nav{background:#173b70}th{background:#eaf2fc}header,.panel{border-radius:12px}
-        #reports,#strategy{display:none} .wrap{width:97%}
-        </style></head>""",1)
-    html = html.replace('id="year-filter" class="control">', 'id="year-filter" class="control"><option value="scope" selected>跟随顶部日期</option>')
-    html = html.replace('yearFilter.value = "2026";','yearFilter.value = "scope";')
-    html = html.replace('(!yearFilter.value ||', '(!yearFilter.value || (yearFilter.value === "scope" && inScope(row)) ||')
-    html = html.replace("let records =", f'const inScope = row => row.published_at >= "{START.date()}" && row.published_at <= "{END.date()}";\nlet records =')
-    html = html.replace("const dates = records.map","const dates = records.filter(inScope).map").replace("num(records.length)", "num(records.filter(inScope).length)").replace("new Set(records.map(account))","new Set(records.filter(inScope).map(account))")
-    html = html.replace("  renderMonthlyChart();",f'  select.value = "{START:%Y-%m}" || select.value;\n  renderMonthlyChart();' if not ANNUAL else "  renderMonthlyChart();")
-    html = html.replace('href="#reports">周报与月报','href="#reports" onclick="document.getElementById(\'reports\').style.display=\'block\'">历史周报与月报').replace('href="#strategy">','href="#strategy" onclick="document.getElementById(\'strategy\').style.display=\'block\'">历史')
-    components.html(html,height=1050,scrolling=True)
+        :root{--paper:#f4f7f3;--line:#dce8df;--accent:#176b55}
+        .wrap{width:min(1420px,calc(100% - 36px))}
+        header{background:#163b30;border-radius:15px 15px 0 0}
+        .top{min-height:42px}.hero{padding:20px 0}.hero h1{font-size:clamp(25px,3vw,36px)}
+        nav .wrap{gap:20px}.panel{border-radius:15px}main{padding-top:18px}
+    </style></head>""", 1)
+    components.html(html, height=1000, scrolling=True)
 
 
 STYLE = """
@@ -541,6 +589,9 @@ def run_dashboard(kol_home=False):
     pages = [st.Page(overview,title="总览",default=True),st.Page(official,title="社媒",url_path="official"),
              st.Page(creators,title="KOL",url_path="creators"),st.Page(insights,title="洞察",url_path="insights")]
     selected = st.navigation(pages, position="sidebar")
+    if selected.title == "KOL":
+        selected.run()
+        return
     now = pd.Timestamp.now(tz="Asia/Shanghai")
     title,year,month = st.columns([5,1.4,1.5])
     title.title(selected.title)
