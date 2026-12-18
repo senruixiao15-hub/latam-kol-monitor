@@ -28,13 +28,28 @@ jobs:
           python3 - <<'PY'
           import os
           from pathlib import Path
-          from latam_digest import send
-          key = "mini-week-20261218-group2"
+          import latam_digest
+          original_request = latam_digest.request
+          def checked_request(*args, **kwargs):
+              result = original_request(*args, **kwargs)
+              code = result.get("errcode")
+              if code != 0:
+                  message = str(result.get("errmsg", "")).lower()
+                  reasons = ["sign", "签名", "加签", "keyword", "关键词", "关键字", "ip", "token", "timestamp", "robot", "停用", "频率", "禁用"]
+                  tags = [word for word in reasons if word in message]
+                  print("DingTalk error", code if isinstance(code, int) else "unknown", tags)
+              return result
+          latam_digest.request = checked_request
+          for name in ("DING_WEBHOOK", "DING_SECRET"):
+              os.environ[name] = os.environ[name].strip()
+          key = "mini-week-20261218-group2-retry"
+          if Path(".latam-delivery/mini-week-20261218-group2").read_text().strip() != "pending":
+              raise SystemExit("Unexpected previous status")
           marker = Path(".latam-delivery") / key
           if marker.exists():
               raise SystemExit("Already attempted")
           body = os.environ["MESSAGE"].replace(r"\n", "\n")
-          send("51Talk LATAM｜竞品小周报", body, key)
+          latam_digest.send("51Talk LATAM｜竞品小周报", body, key)
           if marker.read_text().strip() != "sent":
               raise SystemExit("Receipt missing")
           print("DingTalk confirmed")
