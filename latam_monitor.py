@@ -535,14 +535,12 @@ button[role=tab][aria-selected=true]{background:#173b70;color:white;border-radiu
 
 def run_dashboard(kol_home=False):
     global START, END, ALL, SOCIAL_ALL, KOL_ALL, CURRENT, SOCIAL, KOL, ANNUAL, PERIOD, VERSION
-    st.set_page_config(page_title="51Talk · 拉美竞品监测",layout="wide")
+    st.set_page_config(page_title="51Talk · 拉美竞品监测", layout="wide", initial_sidebar_state="expanded")
     st.markdown(STYLE,unsafe_allow_html=True)
     st.html('<div class="mast"><strong>51Talk</strong><div>LATAM Marketing Radar<small>Competitor Intelligence Dashboard</small></div></div>')
     pages = [st.Page(overview,title="总览",default=True),st.Page(official,title="社媒",url_path="official"),
              st.Page(creators,title="KOL",url_path="creators"),st.Page(insights,title="洞察",url_path="insights")]
-    selected = st.navigation(pages,position="hidden")
-    for col, page in zip(st.columns([1,1,1,1,5])[:4], pages):
-        col.page_link(page,label=page.title)
+    selected = st.navigation(pages, position="sidebar")
     now = pd.Timestamp.now(tz="Asia/Shanghai")
     title,year,month = st.columns([5,1.4,1.5])
     title.title(selected.title)
