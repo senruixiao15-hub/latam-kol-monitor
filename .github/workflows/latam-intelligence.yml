@@ -51,5 +51,34 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           python3 intel_run.py
+      - name: Deliver archived report to second DingTalk group
+        if: ${{ !cancelled() }}
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          DING_WEBHOOK: ${{ secrets.DING_WEBHOOK_2 }}
+          DING_SECRET: ${{ secrets.DING_SECRET_2 }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime
+          from pathlib import Path
+          from intel import ARCHIVE, TZ, period, rules
+          from latam_digest import send
+
+          kinds = {"0 3 * * *": "daily", "0 2 * * 1": "weekly", "30 1 1 * *": "monthly"}
+          kind = kinds[os.environ["SCHEDULE"]]
+          start, end = period(kind, datetime.now(TZ).date())
+          key = f"{kind}-{end}"
+          report = json.loads((ARCHIVE / (key + ".json")).read_text())
+          if report["start"] != str(start) or report["end"] != str(end):
+              raise RuntimeError("报告周期不匹配")
+          delivery = key + "-group2"
+          marker = Path(".latam-delivery") / delivery
+          if not marker.exists():
+              send(f"{rules.NAME}｜竞品{rules.TITLES[kind]}", report["body"], delivery)
+          if marker.read_text().strip() != "sent":
+              raise RuntimeError("第二群发送结果待核实")
+          PY
       - if: failure()
         run: echo "::error::采集或推送失败，请检查数据源和发送记录"
