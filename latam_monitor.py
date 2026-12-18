@@ -542,11 +542,26 @@ def creators():
         1,
     ).replace('yearFilter.value = "2026";', 'yearFilter.value = "rolling-year";', 1)
     html = html.replace("</head>", """<style>
-        :root{--paper:#f4f7f3;--line:#dce8df;--accent:#176b55}
+        :root{--paper:#f4f7fb;--line:#e2e8f0;--accent:#2864b7;--ink:#24364b;
+              --muted:#64748b;--soft:#eaf2fc;--navy:#173b70;--yellow:#ffd43b}
         .wrap{width:min(1420px,calc(100% - 36px))}
-        header{background:#163b30;border-radius:15px 15px 0 0}
+        header{background:var(--navy);color:white;border-radius:12px 12px 0 0}
+        .top{border-color:#42618e}.top strong{color:var(--yellow)}
+        .top span,.top a,.hero p{color:#d6e7ff}.scope span{border-color:#7493bc}
+        nav a,h2,h3,.tag,.stat span,td strong{color:var(--navy)}
+        nav a:hover{color:var(--accent);text-decoration-color:var(--yellow)}
+        th{background:var(--soft);color:var(--navy)}
+        tbody tr:nth-child(even),.empty{background:#f8faff}
+        .notice{background:#fff8df;color:#785311;border-color:var(--yellow)}
+        .control{border-color:#cbd8e9}.bar{background:var(--accent)}
+        :focus-visible,.file-label:focus-within{outline-color:var(--accent)!important}
+        #kol-chart [role="img"]{background:var(--soft)!important}
+        #kol-chart span[style*="#174e3b"]{background:var(--navy)!important}
+        #kol-chart span[style*="#28866b"]{background:var(--accent)!important}
+        #kol-chart span[style*="#567ab2"]{background:#9dc6fb!important;color:var(--navy)!important}
+        #kol-chart span[style*="#a46b29"]{background:var(--yellow)!important;color:var(--navy)!important}
         .top{min-height:42px}.hero{padding:20px 0}.hero h1{font-size:clamp(25px,3vw,36px)}
-        nav .wrap{gap:20px}.panel{border-radius:15px}main{padding-top:18px}
+        nav .wrap{gap:20px}.panel{border-radius:12px}main{padding-top:18px}
     </style></head>""", 1)
     components.html(html, height=1000, scrolling=True)
 
