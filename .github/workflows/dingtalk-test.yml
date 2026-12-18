@@ -1,0 +1,51 @@
+name: DingTalk test
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: '勾选后向已配置的钉钉群发送一条 Toki 测试消息，群成员可见'
+        type: boolean
+        default: false
+permissions: {}
+jobs:
+  test:
+    if: inputs.confirm && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send one signed Toki message
+        env:
+          HOOK: ${{ secrets.DING_WEBHOOK }}
+          KEY: ${{ secrets.DING_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, hmac, json, os, re, sys, time
+          from urllib.parse import quote_plus
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          class Direct(HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  return None
+          hook, key = (os.environ[k].strip() for k in ('HOOK','KEY'))
+          if not re.fullmatch(r'https://oapi\.dingtalk\.com/robot/send\?access_token=[A-Za-z0-9_-]+', hook):
+              sys.exit('Invalid DING_WEBHOOK format. Nothing sent.')
+          if not key.startswith('SEC'):
+              sys.exit('Invalid DING_SECRET format. Nothing sent.')
+          ts = str(time.time_ns() // 1000000)
+          digest = hmac.new(key.encode(), (ts+'\n'+key).encode(), hashlib.sha256).digest()
+          signed = hook+'&timestamp='+ts+'&sign='+quote_plus(base64.b64encode(digest))
+          title = '51Talk LATAM｜竞品情报助手'
+          text = ('🤖 **'+title+'**\n\n👋 Hello！我是 Toki！\n\n这是一条自动推送测试消息。'
+                  '\n\n📊 [查看竞品监测看板](https://latam-kol-monitor.streamlit.app/official)')
+          data = json.dumps({'msgtype':'markdown','markdown':{'title':title,'text':text}}).encode()
+          try:
+              req = Request(signed, data, {'Content-Type':'application/json'})
+              with build_opener(Direct).open(req, timeout=20) as res:
+                  code = json.load(res).get('errcode')
+          except Exception:
+              sys.exit('Delivery unknown. Check group before any retry.')
+          if type(code) is not int or code != 0:
+              sys.exit('DingTalk error code: '+(str(code) if type(code) is int else 'unknown'))
+          print('DingTalk accepted one test message (errcode=0).')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as summary:
+              print('钉钉已接受一条 Toki 测试消息（errcode=0）。',file=summary)
+          PY
