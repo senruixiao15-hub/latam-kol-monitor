@@ -1,0 +1,41 @@
+name: Third group illustrated test
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: latam-intel-delivery
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify image and send only to group 3
+        env:
+          DING_WEBHOOK: ${{ secrets.DING_WEBHOOK_3 }}
+          DING_SECRET: ${{ secrets.DING_SECRET_3 }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 - <<'PY'
+          import hashlib, json, os, urllib.request
+          from pathlib import Path
+          from latam_digest import send
+          for name in ('DING_WEBHOOK', 'DING_SECRET'):
+              os.environ[name] = os.environ[name].strip()
+          report = json.loads(Path('intelligence/weekly-2026-12-20-illustrated.json').read_text())
+          image = 'https://raw.githubusercontent.com/senruixiao15-hub/weekly-overview-images/main/weekly-overview-2026-12-20.png'
+          if image != report['overview'] or '](' + image + ')' not in report['body']:
+              raise RuntimeError('Unexpected image')
+          with urllib.request.urlopen(image, timeout=30) as response:
+              if hashlib.sha256(response.read()).hexdigest() != 'f94b0fa2760c7247d9a136b5c956cde1fee4486416276a2545cb680c1e27fc14':
+                  raise RuntimeError('Image mismatch')
+          key = 'test-weekly-2026-12-20-group3'
+          marker = Path('.latam-delivery') / key
+          if not marker.exists():
+              send('51Talk LATAM｜周报测试', '【图文推送测试】\n\n' + report['body'], key)
+          if marker.read_text().strip() != 'sent':
+              raise RuntimeError('Receipt not confirmed')
+          print('Group 3 confirmed')
+          PY
