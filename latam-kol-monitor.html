@@ -28,7 +28,7 @@ main{padding:26px 0 48px}section{scroll-margin-top:62px;margin-bottom:24px}.pane
 <a href="#reports">周报与月报</a><a href="#latest">最新变化</a><a href="#strategy">竞品打法分析</a><a href="#posts">逐帖记录</a><a href="#monthly-kol">月度 KOL 规模</a><a href="#top">播放榜</a><a href="#edit-board">编辑看板</a><a href="#modash">Modash 更新</a>
 </div></nav>
 <main class="wrap">
-<section class="panel" id="reports"><div class="heading"><h2>周报与月报</h2><span class="note">看这段时间竞品找谁拍、拍了什么</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px"><article><h3>周报 · 11 月 30 日–12 月 6 日</h3><p>上周找到 Preply 的两条推广视频，都是 DigitalDriftCo 发的。博主把它和 Cambly 放在一起比价格和上课时间，重点讲 Preply 可以自己挑老师，视频简介里还放了首课五折链接。两条视频都是英语，目前不知道有多少美国西语裔用户看到了。</p></article><article><h3>月报 · 2026 年 11 月</h3><p>11 月找到 8 个账号发的 8 条帖子。Open English 和 Preply 各 3 条。Open English 拍足球、试镜和生活里的语法小课，让人想到自己什么时候会用上英语。Preply 先教几个单词，再告诉观众去哪找老师、怎么领首课优惠。Duolingo 找达人做了一首西语歌，Harmon Hall 则和达人拍短剧宣传墨西哥购物节 Buen Fin。</p><p><strong>51Talk 可以试什么</strong> 拍一条真实课堂、一条孩子在生活中用英语的短剧。两条用同一个试听入口，看看哪条带来更多有效预约和实际到课。</p></article></div><div id="type-report" style="border-top:1px solid var(--line);margin:16px 0;padding-top:14px;line-height:1.8"></div><p class="note">按原帖发布日期统计。未收录的内容不代表品牌没有开展合作。</p></section>
+<section class="panel" id="reports"><div class="heading"><h2>周报与月报</h2><span class="note">看这段时间竞品找谁拍、拍了什么</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px"><article><h3>周报 · 12 月 14 日–12 月 20 日</h3><p>本周核实了 1 条西语赞助帖。美国西语裔受众占比尚未确认，暂时无法判断七家竞品在当地的合作量。</p><p>英语博主 Maria 从伦敦旅行中的英式发音讲起，再演示如何按想练的口音挑 Preply 老师，最后给出首课五折码 MARIA50。<a href="https://www.instagram.com/mariaspeaksenglish/reel/Dg-z00Kh1b7/" target="_blank" rel="noopener">查看原帖</a></p></article><article><h3>月报 · 2026 年 12 月（截至 20 日）</h3><p>本月台账有 2 个账号、3 条 Preply 相关内容，受众地区都未确认。DigitalDriftCo 的两条英语视频比较价格和上课时间，Maria 的西语视频先教发音再介绍选老师。现有样本不足以判断美国西语裔家庭更喜欢哪种方式。<a href="https://www.youtube.com/watch?v=ILjM9yCf59Y" target="_blank" rel="noopener">查看比较视频</a></p><p><strong>51Talk 可测方向</strong> 请双语家长记录孩子在外教一对一课堂练习点餐、再到店里自己开口的过程，附免费试听入口，观察实际到课情况。</p></article></div><div id="type-report" style="border-top:1px solid var(--line);margin:16px 0;padding-top:14px;line-height:1.8"></div><p class="note">按原帖发布日期统计。未收录的内容不代表品牌没有开展合作。</p></section>
 <section class="panel" id="latest">
   <div class="heading"><h2>最新变化</h2><span class="note" id="latest-date"></span></div>
   <p id="stats" style="margin:0;font-size:18px;font-weight:650"></p>
@@ -333,13 +333,13 @@ function renderTypeReport() {
   }
   const period = month[1] + "-" + month[2].padStart(2,"0");
   const posts = records.filter(row => row.brand !== "51Talk" && row.published_at?.startsWith(period + "-"));
-  const local = posts.filter(row => /^(墨西哥|拉美|拉美西语|LATAM|哥伦比亚|秘鲁|智利|阿根廷|巴西)$/i.test(row.market));
-  const unknown = posts.filter(row => !row.market || row.market === "待核验");
+  const local = posts.filter(row => /^(美国西语裔|US Hispanic)$/i.test(row.market));
+  const unknown = posts.filter(row => !row.market || /待核验|未知|未确认/.test(row.market));
   const summary = typeBreakdown(local);
-  let output = '<strong>拉美市场 · ' + period + ' 哪些达人接到了合作？</strong>';
-  output += summary.size ? '<div>已明确面向拉美的 ' + summary.size + ' 位达人中，' + summary.mix + '。</div>' : '<div>当月还没有明确面向拉美的记录。</div>';
+  let output = '<strong>美国西语裔市场 · ' + period + ' 哪些达人接到了合作？</strong>';
+  output += summary.size ? '<div>已明确面向美国西语裔的 ' + summary.size + ' 位达人中，' + summary.mix + '。</div>' : '<div>当月样本尚不足以确认美国西语裔受众覆盖。</div>';
   if (summary.size < 5) output += '<div class="note">样本较少，暂时看不出稳定偏好。</div>';
-  for (const [label,group] of [["拉美",local],["地区未确认，单独参考",unknown]]) {
+  for (const [label,group] of [["美国西语裔",local],["地区未确认，单独参考",unknown]]) {
     if (!group.length) continue;
     output += '<div style="margin-top:10px;color:var(--accent)"><b>' + label + '</b></div>';
     for (const brand of brands) {
