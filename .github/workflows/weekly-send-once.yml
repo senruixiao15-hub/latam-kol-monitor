@@ -1,0 +1,84 @@
+name: Confirmed weekly image report
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Approved Dec 14–20 Markdown with [OVERVIEW] placeholder
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency: latam-intel-delivery
+jobs:
+  dispatch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify the approved image and archive the message
+        env:
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, re, subprocess, urllib.request
+          from latam_digest import commit
+
+          key = "weekly-2026-12-20-illustrated"
+          archive = Path("intelligence") / (key + ".json")
+          image = Path("weekly-overview-2026-12-20.png")
+          expected = "f94b0fa2760c7247d9a136b5c956cde1fee4486416276a2545cb680c1e27fc14"
+          assert hashlib.sha256(image.read_bytes()).hexdigest() == expected
+          text = os.environ["MESSAGE"].replace(r"\n", "\n")
+          assert "2026.12.14–12.20" in text and text.count("[OVERVIEW]") == 1
+          if archive.exists():
+              saved = json.loads(archive.read_text())
+              link = saved["overview"]
+          else:
+              link = subprocess.check_output([
+                  "curl", "--fail", "--silent", "--show-error", "--max-time", "60",
+                  "-F", "reqtype=fileupload", "-F", "fileToUpload=@" + image.name,
+                  "https://catbox.moe/user/api.php"
+              ], text=True).strip()
+          assert re.fullmatch(r"https://files\.catbox\.moe/[\w-]+\.png", link)
+          with urllib.request.urlopen(link, timeout=30) as response:
+              assert response.headers.get_content_type() == "image/png"
+              assert hashlib.sha256(response.read()).hexdigest() == expected
+          body = text.replace("[OVERVIEW]", f"![Weekly Overview]({link})")
+          urls = re.findall(r"https://www\.instagram\.com/[^)\s]+", body)
+          assert len(set(urls)) == 7
+          if archive.exists():
+              assert saved["body"] == body
+          else:
+              archive.parent.mkdir(exist_ok=True)
+              archive.write_text(json.dumps(dict(start="2026-12-14", end="2026-12-20", body=body, urls=urls, overview=link), ensure_ascii=False))
+              commit(archive, "Archive approved Dec 14–20 illustrated report")
+          print("Verified PNG", link)
+          PY
+      - name: Send archived Markdown and verify both receipts
+        env:
+          FIRST_URL: ${{ secrets.DING_WEBHOOK }}
+          FIRST_KEY: ${{ secrets.DING_SECRET }}
+          SECOND_URL: ${{ secrets.DING_WEBHOOK_2 }}
+          SECOND_KEY: ${{ secrets.DING_SECRET_2 }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os
+          from latam_digest import send
+
+          key = "weekly-2026-12-20-illustrated"
+          body = json.loads(Path("intelligence", key + ".json").read_text())["body"]
+          for group, suffix in [("FIRST", ""), ("SECOND", "-group2")]:
+              marker = Path(".latam-delivery") / (key + suffix)
+              os.environ["DING_WEBHOOK"] = os.environ[group + "_URL"].strip()
+              os.environ["DING_SECRET"] = os.environ[group + "_KEY"].strip()
+              send("51Talk LATAM｜竞品周报", body, key + suffix)
+              if marker.read_text().strip() != "sent":
+                  raise RuntimeError(group + " receipt missing")
+              print(group, "confirmed")
+          PY
