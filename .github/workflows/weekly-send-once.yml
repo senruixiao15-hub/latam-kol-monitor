@@ -35,16 +35,10 @@ jobs:
           assert hashlib.sha256(image.read_bytes()).hexdigest() == expected
           text = os.environ["MESSAGE"].replace(r"\n", "\n")
           assert "2026.12.14–12.20" in text and text.count("[OVERVIEW]") == 1
+          link = "https://raw.githubusercontent.com/senruixiao15-hub/weekly-overview-images/main/weekly-overview-2026-12-20.png"
           if archive.exists():
               saved = json.loads(archive.read_text())
-              link = saved["overview"]
-          else:
-              link = subprocess.check_output([
-                  "curl", "--fail", "--silent", "--show-error", "--max-time", "60",
-                  "-F", "reqtype=fileupload", "-F", "fileToUpload=@" + image.name,
-                  "https://catbox.moe/user/api.php"
-              ], text=True).strip()
-          assert re.fullmatch(r"https://files\.catbox\.moe/[\w-]+\.png", link)
+              assert saved["overview"] == link
           with urllib.request.urlopen(link, timeout=30) as response:
               assert response.headers.get_content_type() == "image/png"
               assert hashlib.sha256(response.read()).hexdigest() == expected
@@ -77,7 +71,7 @@ jobs:
               marker = Path(".latam-delivery") / (key + suffix)
               os.environ["DING_WEBHOOK"] = os.environ[group + "_URL"].strip()
               os.environ["DING_SECRET"] = os.environ[group + "_KEY"].strip()
-              send("51Talk LATAM｜竞品周报", body, key + suffix)
+              send("51Talk LATAM｜竞品周报（图文版）", body, key + suffix)
               if marker.read_text().strip() != "sent":
                   raise RuntimeError(group + " receipt missing")
               print(group, "confirmed")
