@@ -50,12 +50,14 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           python3 intel_run.py
-      - name: Deliver archived report to second DingTalk group
+      - name: Deliver archived report to additional DingTalk groups
         if: ${{ !cancelled() }}
         env:
           SCHEDULE: ${{ github.event.schedule }}
           DING_WEBHOOK: ${{ secrets.DING_WEBHOOK_2 }}
           DING_SECRET: ${{ secrets.DING_SECRET_2 }}
+          THIRD_WEBHOOK: ${{ secrets.DING_WEBHOOK_3 }}
+          THIRD_SECRET: ${{ secrets.DING_SECRET_3 }}
         run: |
           python3 - <<'PY'
           import json
@@ -72,12 +74,24 @@ jobs:
           report = json.loads((ARCHIVE / (key + ".json")).read_text())
           if report["start"] != str(start) or report["end"] != str(end):
               raise RuntimeError("报告周期不匹配")
-          delivery = key + "-group2"
-          marker = Path(".latam-delivery") / delivery
-          if not marker.exists():
-              send(f"{rules.NAME}｜竞品{rules.TITLES[kind]}", report["body"], delivery)
-          if marker.read_text().strip() != "sent":
-              raise RuntimeError("第二群发送结果待核实")
+          groups = {2: (os.environ["DING_WEBHOOK"], os.environ["DING_SECRET"])}
+          if kind == "weekly":
+              groups[3] = (os.environ["THIRD_WEBHOOK"], os.environ["THIRD_SECRET"])
+          failed = []
+          for group, (webhook, secret) in groups.items():
+              delivery = f"{key}-group{group}"
+              marker = Path(".latam-delivery") / delivery
+              os.environ["DING_WEBHOOK"] = webhook.strip()
+              os.environ["DING_SECRET"] = secret.strip()
+              try:
+                  if not marker.exists():
+                      send(f"{rules.NAME}｜竞品{rules.TITLES[kind]}", report["body"], delivery)
+                  if marker.read_text().strip() != "sent":
+                      failed.append(group)
+              except Exception:
+                  failed.append(group)
+          if failed:
+              raise RuntimeError(f"以下群组的发送结果待核实：{failed}")
           PY
       - if: failure()
         run: echo "::error::采集或推送失败，请检查数据源和发送记录"
