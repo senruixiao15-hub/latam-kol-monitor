@@ -213,10 +213,18 @@ def report(kind, today, rows, seen=()):
     examples = [example(row,kind) for row in cases]
     if kind == "daily":
         focus = common(current,"topic")
-        section(0, f"收录{len(set(row['brand'] for row in current))}个品牌的动态，{totals}。" + (f"主要涉及{focus}。" if focus else "") if current else "本期台账未收录可核实的动态，实际发布情况未知。")
-        section(1,*examples)
+        if current:
+            section(0, f"昨天主要是{focus or '日常英语内容'}，{totals}。重点看到了{len(official)}条官号内容和{len(creators)}条达人合作记录。")
+        else:
+            section(0, "昨天暂未收录到可核实的竞品动态，不能据此判断竞品没有发布内容。")
+        creator_examples = [example(row,kind) for row in cases if row["kol"]][:2]
+        official_examples = [example(row,kind) for row in cases if not row["kol"]][:3]
+        section(1, *(creator_examples if creator_examples else (["昨天暂未收录到可确认的达人合作帖。"] if current else [])))
+        section(2, *(official_examples if official_examples else (["昨天暂未收录到可核实的官号帖子。"] if current else [])))
         if ideas and any(row["priority"] == 0 for row in cases):
-            section(2,ideas[0]+"。")
+            section(3, "• " + ideas[0] + "。")
+        elif current:
+            section(3, "• 可先测试把英语知识放进真实家庭场景，再用评论区问答引导互动。")
     else:
         overview = totals + (f"。收录最多的是{active}。" if active else "。")
         overview += "环比仅反映收录量，上期不足3条不算增幅。"
