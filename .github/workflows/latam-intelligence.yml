@@ -1,15 +1,15 @@
 name: LATAM Intelligence
 on:
   schedule:
-    - cron: '0 3 * * 1'
+    - cron: '0 3 * * *'
     - cron: '0 3 1 * *'
   workflow_dispatch:
     inputs:
       kind:
         type: choice
-        options: [all, daily, weekly, monthly]
+        options: [all, daily, weekly, monthly, send-daily]
         default: all
-        description: 历史预览（仅显示，不发送）
+        description: 仅 send-daily 会向三个群发送昨天的日报，其他选项仅预览
       as_of:
         type: string
         description: 模拟运行日 YYYY-MM-DD，留空按北京时间今天
@@ -17,7 +17,7 @@ permissions:
   contents: read
 jobs:
   preview:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.kind != 'send-daily'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -29,9 +29,14 @@ jobs:
           KIND: ${{ matrix.kind }}
           AS_OF: ${{ inputs.as_of }}
   deliver:
-    if: github.event_name == 'schedule' && vars.ENABLE_INTEL == 'approved' && vars.LATAM_SYNC != 'yes' && vars.LATAM_SEND == 'yes'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || (inputs.kind == 'send-daily' && inputs.as_of == '')) &&
+      vars.ENABLE_INTEL == 'approved' && vars.LATAM_SYNC != 'yes' && vars.LATAM_SEND == 'yes'
     runs-on: ubuntu-latest
     concurrency: latam-intel-delivery
+    env:
+      SCHEDULE: ${{ github.event.schedule || '0 3 * * *' }}
     permissions:
       contents: write
     steps:
@@ -41,7 +46,6 @@ jobs:
       - name: Collect, archive and send
         env:
           ENABLE_INTEL: ${{ vars.ENABLE_INTEL }}
-          SCHEDULE: ${{ github.event.schedule }}
           FEED_URL: ${{ secrets.FEED_URL }}
           FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
           DING_WEBHOOK: ${{ secrets.DING_WEBHOOK }}
@@ -53,7 +57,6 @@ jobs:
       - name: Deliver archived report to additional DingTalk groups
         if: ${{ !cancelled() }}
         env:
-          SCHEDULE: ${{ github.event.schedule }}
           DING_WEBHOOK: ${{ secrets.DING_WEBHOOK_2 }}
           DING_SECRET: ${{ secrets.DING_SECRET_2 }}
           THIRD_WEBHOOK: ${{ secrets.DING_WEBHOOK_3 }}
@@ -75,7 +78,7 @@ jobs:
           if report["start"] != str(start) or report["end"] != str(end):
               raise RuntimeError("报告周期不匹配")
           groups = {2: (os.environ["DING_WEBHOOK"], os.environ["DING_SECRET"])}
-          if kind == "weekly":
+          if kind == "daily":
               groups[3] = (os.environ["THIRD_WEBHOOK"], os.environ["THIRD_SECRET"])
           failed = []
           for group, (webhook, secret) in groups.items():
