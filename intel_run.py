@@ -67,10 +67,13 @@ def main():
         if os.getenv("ENABLE_INTEL") != "approved" or os.getenv("GITHUB_REF") != "refs/heads/main":
             raise ValueError("正式推送尚未启用")
         if lock.exists():
-            if lock.read_text().strip() == "sent":
+            if os.getenv("FORCE_RESEND") == "true":
+                lock.unlink()
+            elif lock.read_text().strip() == "sent":
                 print("Already delivered")
                 return
-            raise RuntimeError("发送结果待核实，防止重复推送")
+            else:
+                raise RuntimeError("发送结果待核实，防止重复推送")
         if os.getenv("FEED_URL"):
             sync(today-DAY)
     seen = set()
