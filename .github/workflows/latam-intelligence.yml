@@ -37,6 +37,7 @@ jobs:
     concurrency: latam-intel-delivery
     env:
       SCHEDULE: ${{ github.event.schedule || '0 3 * * *' }}
+      FORCE_RESEND: ${{ inputs.kind == 'send-daily' && inputs.as_of == '' }}
     permissions:
       contents: write
     steps:
@@ -48,6 +49,7 @@ jobs:
           ENABLE_INTEL: ${{ vars.ENABLE_INTEL }}
           FEED_URL: ${{ secrets.FEED_URL }}
           FEED_TOKEN: ${{ secrets.FEED_TOKEN }}
+          FORCE_RESEND: ${{ inputs.kind == 'send-daily' && inputs.as_of == '' }}
           DING_WEBHOOK: ${{ secrets.DING_WEBHOOK }}
           DING_SECRET: ${{ secrets.DING_SECRET }}
         run: |
@@ -59,6 +61,7 @@ jobs:
         env:
           DING_WEBHOOK: ${{ secrets.DING_WEBHOOK_2 }}
           DING_SECRET: ${{ secrets.DING_SECRET_2 }}
+          FORCE_RESEND: ${{ inputs.kind == 'send-daily' && inputs.as_of == '' }}
           THIRD_WEBHOOK: ${{ secrets.DING_WEBHOOK_3 }}
           THIRD_SECRET: ${{ secrets.DING_SECRET_3 }}
         run: |
@@ -87,6 +90,8 @@ jobs:
               os.environ["DING_WEBHOOK"] = webhook.strip()
               os.environ["DING_SECRET"] = secret.strip()
               try:
+                  if os.getenv("FORCE_RESEND") == "true" and marker.exists():
+                      marker.unlink()
                   if not marker.exists():
                       send(f"{rules.NAME}｜竞品{rules.TITLES[kind]}", report["body"], delivery)
                   if marker.read_text().strip() != "sent":
