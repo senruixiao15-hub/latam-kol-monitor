@@ -9,7 +9,7 @@ BREAKOUT = 2
 MAJOR = r"品牌代言|跨界|联名|新品上线|黑五|Buen Fin|限时|指定方案打八折|新生八折"
 TITLES = {"daily":"日报", "weekly":"周报", "monthly":"月报"}
 SECTIONS = {
-    "daily": ["📊 Summary", "🔥 Highlights", "💡 51Talk Can Try"],
+    "daily": ["📌 昨日核心发现", "🤝 达人合作", "📱 官号动态", "💡 51Talk可以测试什么"],
     "weekly": ["📊 Weekly Overview", "🔥 Top Content", "💡 Key Learnings", "🎯 51Talk Can Try"],
     "monthly": ["📊 Monthly Overview", "🔍 Key Competitor Moves", "📱 Social Media Trends",
                 "🤝 KOL Trends", "🏆 Best Cases", "🎯 Recommendations for 51Talk"]
