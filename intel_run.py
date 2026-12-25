@@ -83,9 +83,16 @@ def main():
     title,body,urls = report(kind,today,rows,seen)
     current = [row for row in rows if start <= row["day"] <= end]
     if not current:
-        body = (f"### 🐣 {title}\n\n📅 {start} – {end}\n\n"
-                "看板暂缺本期官号和 KOL 数据，无法确认竞品发布情况。\n\n"
-                f"🔗 [查看完整看板]({rules.DASHBOARD})")
+        body = (f"### 🐣 {title}\n\n📅 {start} · 北京时间\n\n"
+                "**📌 昨日核心发现**\n\n"
+                "昨天暂未收录到可核实的竞品动态，不能据此判断竞品没有发布内容。\n\n"
+                "**🤝 达人合作**\n\n"
+                "昨天暂未收录到可确认的达人合作帖。\n\n"
+                "**📱 官号动态**\n\n"
+                "昨天暂未收录到可核实的官号帖子。\n\n"
+                "**💡 51Talk可以测试什么**\n\n"
+                "• 等数据补齐后，再根据真实案例提炼测试方向。\n\n"
+                f"🔗 [打开LATAM竞品监测看板]({rules.DASHBOARD})")
     elif not os.getenv("FEED_URL"):
         notice = "仅统计看板已收录内容，数据可能不完整。"
         if not any(row["kol"] for row in current):
