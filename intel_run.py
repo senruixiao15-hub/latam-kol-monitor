@@ -49,7 +49,7 @@ def sync(end):
     subprocess.run(["git","add","--",str(HTML),str(SOCIAL)],check=True)
 
 
-SCHEDULES = {"0 3 * * 1": "weekly", "0 3 1 * *": "monthly"}
+SCHEDULES = {"0 3 * * *": "daily", "0 3 1 * *": "monthly"}
 
 
 def main():
