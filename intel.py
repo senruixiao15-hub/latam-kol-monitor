@@ -186,6 +186,47 @@ def example(row, kind):
     return f"▪️ **{row['brand']}**{who}｜{text}{extra} [原帖]({row['url']})"
 
 
+def bulletin(kind, start, end, current, eligible):
+    daily = kind == "daily"
+    title = f"51Talk LATAM｜竞品{rules.TITLES[kind]}"
+    dates = f"{end:%Y.%m.%d} · 周{'一二三四五六日'[end.weekday()]}" if daily else f"{start:%Y.%m.%d}–{end:%m.%d}"
+    parts = [f"### 🌎 {title}", f"{dates} · 北京时间"]
+    selected = []
+    for creator in (False, True):
+        selected.extend(choose([row for row in eligible if row["kol"] == creator], 4 if daily else 6))
+    headlines = {}
+    for row in selected:
+        headline = row["title"] or (row["text"] or "").split("。")[0]
+        headlines.setdefault(row["brand"], headline)
+    lead = "；".join(f"{brand}：{topic}" for brand, topic in list(headlines.items())[:2])
+    parts.append("**" + (lead or "本期暂无可展开的新案例") + "。**")
+    parts.append(f"已收录官号 {sum(not row['kol'] for row in current)} 条 · 达人帖 {sum(row['kol'] for row in current)} 条")
+    for creator, label in [(True, "🤝 达人合作"), (False, "📱 官号动态")]:
+        parts.append("#### " + label)
+        brands = sorted({row["brand"] for row in current if row["kol"] == creator})
+        if not brands:
+            parts.append("本期暂未查到可确认的合作帖。" if creator else "本期暂未查到可核实的官号帖。")
+        for brand in brands:
+            group = [row for row in current if row["kol"] == creator and row["brand"] == brand]
+            cases = [row for row in selected if row in group]
+            heading = f"{len({row['account'].lower().lstrip('@') for row in group})}位达人 · {len(group)}条内容" if creator else f"{len(group)}条 Instagram 更新"
+            parts.append(f"**{brand}｜{heading}**")
+            for row in cases:
+                topic = "@" + row["account"].lstrip("@") if creator else row["title"] or row["form"]
+                detail = creator_story(row) if creator else row["text"] or ""
+                if not creator and row.get("action"):
+                    detail = detail.rstrip("。") + "。" + reader_action(row["action"])
+                parts.append(f"• **{topic}** [Instagram 原帖]({row['url']}) {detail.rstrip('。')}。")
+            if not cases:
+                parts.append("已收录，详情见看板。")
+    parts.extend(["#### 📢 Meta 在投广告", "本期未核实广告投放情况。"])
+    parts.append("#### 💡 今日洞察" if daily else "#### 💡 本周洞察")
+    idea = next((row["idea"] for row in selected if row["idea"]), "")
+    parts.append(f"**51Talk 可以试试** {idea}。" if idea else "现有案例不足以判断内容效果。")
+    parts.append("🔗 [打开拉美竞品看板](https://latam-kol-monitor.streamlit.app/)")
+    return title, "\n\n".join(parts), [row["url"] for row in selected]
+
+
 def report(kind, today, rows, seen=()):
     start,end = period(kind,today)
     prior,_ = period(kind,start)
@@ -197,8 +238,10 @@ def report(kind, today, rows, seen=()):
         row["priority"] = rank(row,rows)
     eligible = [row for row in current if re.search("[一-龥]",row["copy"]) and
                 re.fullmatch(r"https://(?:www\.)?(?:instagram\.com/(?:[\w.]+/)?(?:reel|p|tv)/[\w-]+/?|youtube\.com/watch\?v=[\w-]+)",row["url"]) and
-                (row["url"] not in seen or row.get("lift")) and (kind != "daily" or row["priority"] < 2)]
-    cases = choose(eligible, 2 if kind == "daily" else 3)
+                (row["url"] not in seen or row.get("lift"))]
+    if kind in ("daily", "weekly"):
+        return bulletin(kind, start, end, current, eligible)
+    cases = choose(eligible, 3)
     ideas = list(dict.fromkeys(row["idea"] for row in cases if row["idea"]))
     title = f"{rules.NAME}｜竞品{rules.TITLES[kind]}"
     dates = str(start) if start == end else f"{start} – {end}"
@@ -211,21 +254,7 @@ def report(kind, today, rows, seen=()):
     totals = f"官号{change(len(official),len(before)-old_kol)}，KOL合作{change(len(creators),old_kol)}"
     active = common(current,"brand",1)
     examples = [example(row,kind) for row in cases]
-    if kind == "daily":
-        focus = common(current,"topic")
-        if current:
-            section(0, f"昨天主要是{focus or '日常英语内容'}，{totals}。重点看到了{len(official)}条官号内容和{len(creators)}条达人合作记录。")
-        else:
-            section(0, "昨天暂未收录到可核实的竞品动态，不能据此判断竞品没有发布内容。")
-        creator_examples = [example(row,kind) for row in cases if row["kol"]][:2]
-        official_examples = [example(row,kind) for row in cases if not row["kol"]][:3]
-        section(1, *(creator_examples if creator_examples else (["昨天暂未收录到可确认的达人合作帖。"] if current else [])))
-        section(2, *(official_examples if official_examples else (["昨天暂未收录到可核实的官号帖子。"] if current else [])))
-        if ideas and any(row["priority"] == 0 for row in cases):
-            section(3, "• " + ideas[0] + "。")
-        elif current:
-            section(3, "• 可先测试把英语知识放进真实家庭场景，再用评论区问答引导互动。")
-    else:
+    if kind == "monthly":
         overview = totals + (f"。收录最多的是{active}。" if active else "。")
         overview += "环比仅反映收录量，上期不足3条不算增幅。"
         if kind == "weekly":
