@@ -52,6 +52,28 @@ def sync(end):
 SCHEDULES = {"0 3 * * *": "daily", "0 3 1 * *": "monthly"}
 
 
+def validate_collection(now, rows):
+    day = now.date() - DAY
+    data = json.loads(SOCIAL.read_text())
+    state = data.get("daily_collection", {})
+    if (state.get("status") != "complete" or state.get("day") != str(day)
+            or data.get("as_of") != str(day)
+            or set(state.get("accounts", [])) != rules.ACCOUNTS
+            or set(state.get("brands", [])) != rules.BRANDS
+            or set(state.get("sources", [])) != {"modash", "instagram", "public_search"}):
+        raise RuntimeError("昨日采集尚未完成，停止发送日报")
+    checked = datetime.fromisoformat(state["checked_at"])
+    if not checked.tzinfo or checked.astimezone(TZ).date() != now.date() or checked > now:
+        raise RuntimeError("采集时间无效，停止发送日报")
+    seen = set()
+    for key, creator in (("official_ids", False), ("kol_ids", True)):
+        actual = [row["url"].rstrip("/").split("/")[-1] for row in rows
+                  if row["day"] == day and row["kol"] == creator and "instagram.com/" in row["url"]]
+        if sorted(actual) != sorted(state[key]) or seen.intersection(actual) or len(actual) != len(set(actual)):
+            raise RuntimeError("昨日原帖与采集记录不一致，停止发送日报")
+        seen.update(actual)
+
+
 def main():
     now = datetime.now(TZ)
     schedule = os.getenv("SCHEDULE")
@@ -67,14 +89,12 @@ def main():
         if os.getenv("ENABLE_INTEL") != "approved" or os.getenv("GITHUB_REF") != "refs/heads/main":
             raise ValueError("正式推送尚未启用")
         if lock.exists():
-            if os.getenv("FORCE_RESEND") == "true":
-                lock.unlink()
-            elif lock.read_text().strip() == "sent":
+            if lock.read_text().strip() == "sent":
                 print("Already delivered")
                 return
             else:
                 raise RuntimeError("发送结果待核实，防止重复推送")
-        if os.getenv("FEED_URL"):
+        if kind != "daily" and os.getenv("FEED_URL"):
             sync(today-DAY)
     seen = set()
     if not preview:
@@ -83,20 +103,13 @@ def main():
             if marker.exists() and marker.read_text().strip() == "sent":
                 seen.update(json.loads(file.read_text())["urls"])
     rows = records()
+    if kind == "daily" and (not preview or not os.getenv("AS_OF")):
+        validate_collection(now, rows)
     title,body,urls = report(kind,today,rows,seen)
     current = [row for row in rows if start <= row["day"] <= end]
-    if not current:
-        body = (f"### 🐣 {title}\n\n📅 {start} · 北京时间\n\n"
-                "**📌 昨日核心发现**\n\n"
-                "昨天暂未收录到可核实的竞品动态，不能据此判断竞品没有发布内容。\n\n"
-                "**🤝 达人合作**\n\n"
-                "昨天暂未收录到可确认的达人合作帖。\n\n"
-                "**📱 官号动态**\n\n"
-                "昨天暂未收录到可核实的官号帖子。\n\n"
-                "**💡 51Talk可以测试什么**\n\n"
-                "• 等数据补齐后，再根据真实案例提炼测试方向。\n\n"
-                f"🔗 [打开LATAM竞品监测看板]({rules.DASHBOARD})")
-    elif not os.getenv("FEED_URL"):
+    if kind == "monthly" and not current:
+        body = f"### {title}\n\n{start} – {end} · 暂缺本月数据。"
+    elif kind == "monthly" and not os.getenv("FEED_URL"):
         notice = "仅统计看板已收录内容，数据可能不完整。"
         if not any(row["kol"] for row in current):
             notice += "本期暂未监测到竞品发布 KOL 合作帖。"
