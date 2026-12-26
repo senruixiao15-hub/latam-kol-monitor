@@ -226,16 +226,6 @@ def report(kind, today, rows, seen=()):
         elif current:
             section(3, "• 可先测试把英语知识放进真实家庭场景，再用评论区问答引导互动。")
     else:
-            section(0, "昨天暂未收录到可核实的竞品动态，不能据此判断竞品没有发布内容。")
-        creator_examples = [example(row,kind) for row in cases if row["kol"]][:2]
-        official_examples = [example(row,kind) for row in cases if not row["kol"]][:3]
-        section(1, *(creator_examples if creator_examples else (["昨天暂未收录到可确认的达人合作帖。"] if current else [])))
-        section(2, *(official_examples if official_examples else (["昨天暂未收录到可核实的官号帖子。"] if current else [])))
-        if ideas and any(row["priority"] == 0 for row in cases):
-            section(3, "• " + ideas[0] + "。")
-        elif current:
-            section(3, "• 可先测试把英语知识放进真实家庭场景，再用评论区问答引导互动。")
-    else:
         overview = totals + (f"。收录最多的是{active}。" if active else "。")
         overview += "环比仅反映收录量，上期不足3条不算增幅。"
         if kind == "weekly":
