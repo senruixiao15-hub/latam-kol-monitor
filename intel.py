@@ -200,7 +200,18 @@ def bulletin(kind, start, end, current, eligible):
         headlines.setdefault(row["brand"], headline)
     lead = "；".join(f"{brand}：{topic}" for brand, topic in list(headlines.items())[:2])
     parts.append("**" + (lead or "本期暂无可展开的新案例") + "。**")
-    parts.append(f"已收录官号 {sum(not row['kol'] for row in current)} 条 · 达人帖 {sum(row['kol'] for row in current)} 条")
+    groups = sorted({row["brand"] for row in current})
+    table = ["指标｜" + "｜".join(groups + ["合计"])]
+    columns = [[row for row in current if row["brand"] == group] for group in groups] + [current]
+    for label, measure in [
+        ("合作达人", lambda rows: len({row["account"].lower().lstrip("@") for row in rows if row["kol"]})),
+        ("达人帖", lambda rows: sum(row["kol"] for row in rows)),
+        ("IG Story", lambda rows: sum(row["kol"] and "stor" in row["form"].lower() for row in rows)),
+        ("IG Reel", lambda rows: sum(row["kol"] and "/reel/" in row["url"] for row in rows)),
+        ("官号发布", lambda rows: sum(not row["kol"] for row in rows)),
+    ]:
+        table.append(label + "｜" + "｜".join(str(measure(column) or "—") for column in columns))
+    parts.append("  \n".join(table) + "  \n— 表示暂无已核实记录")
     for creator, label in [(True, "🤝 达人合作"), (False, "📱 官号动态")]:
         parts.append("#### " + label)
         brands = sorted({row["brand"] for row in current if row["kol"] == creator})
