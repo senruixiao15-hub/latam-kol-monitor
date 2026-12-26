@@ -211,7 +211,20 @@ def bulletin(kind, start, end, current, eligible):
         ("官号发布", lambda rows: sum(not row["kol"] for row in rows)),
     ]:
         table.append(label + "｜" + "｜".join(str(measure(column) or "—") for column in columns))
-    parts.append("  \n".join(table) + "  \n— 表示暂无已核实记录")
+    if daily and current:
+        from urllib.request import urlopen
+        image_url = f"https://raw.githubusercontent.com/senruixiao15-hub/weekly-overview-images/main/daily-overview-{end}.png"
+        with urlopen(image_url, timeout=20) as response:
+            if response.read(8) != b"\x89PNG\r\n\x1a\n":
+                raise ValueError("日报图片无效")
+        parts.append(f"![当日已收录]({image_url})")
+        reviewed = json.loads(SOCIAL.read_text()).get("daily_collection", {})
+        if reviewed.get("day") == str(end) and reviewed.get("brief"):
+            parts[2] = reviewed["lead"]
+            parts.append(reviewed["brief"])
+            return title, "\n\n".join(parts), [row["url"] for row in current if row["url"] in reviewed["brief"]]
+    else:
+        parts.append("  \n".join(table) + "  \n— 表示暂无已核实记录")
     for creator, label in [(True, "🤝 达人合作"), (False, "📱 官号动态")]:
         parts.append("#### " + label)
         brands = sorted({row["brand"] for row in current if row["kol"] == creator})
