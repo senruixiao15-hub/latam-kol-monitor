@@ -1,0 +1,66 @@
+name: Public Instagram recap 2026-12-30
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/public-daily-1230.yml']
+permissions:
+  contents: write
+jobs:
+  deliver:
+    if: vars.ENABLE_INTEL == 'approved' && vars.LATAM_SEND == 'yes'
+    concurrency: latam-intel-delivery
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify public image and deliver once per group
+        env:
+          FIRST: ${{ secrets.DING_WEBHOOK }}
+          FIRST_KEY: ${{ secrets.DING_SECRET }}
+          SECOND: ${{ secrets.DING_WEBHOOK_2 }}
+          SECOND_KEY: ${{ secrets.DING_SECRET_2 }}
+          THIRD: ${{ secrets.DING_WEBHOOK_3 }}
+          THIRD_KEY: ${{ secrets.DING_SECRET_3 }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 - <<'PY'
+          import json, os, re, struct
+          from pathlib import Path
+          from urllib.request import urlopen
+          from latam_digest import commit, send
+          day = '2026-12-30'
+          key = 'daily-' + day
+          state = json.loads(Path('latam_social.json').read_text())['daily_collection']
+          body = "### 🌎 51Talk LATAM｜竞品日报 · 补发\n\n2026.12.30 · 北京时间 · 仅据公开搜索和原帖，覆盖不完整\n\n![12月30日统计](https://raw.githubusercontent.com/senruixiao15-hub/weekly-overview-images/main/daily-overview-2026-12-30.png)\n\n**同样是请用户留言，Open English 送学习资料，Novakid 直接给家长发试听预约链接。**\n\n**🤝 达人合作**\n\n暂未核实面向美国西语裔的外部达人合作。[Open English 创始人共创](https://www.instagram.com/andresmorenooficial/reel/DhimVe-NKNn/)单列。\n\n**📱 官号动态**\n\n**Open English**｜用[习语](https://www.instagram.com/openenglish/p/DhjUJZChtK2/)和[易混动词](https://www.instagram.com/openenglish/p/DhjGaY0PV6V/)带大家练日常表达。[常用词帖](https://www.instagram.com/openenglish/p/Dhi6Y4qJqRM/)请用户评论 LISTA 领取100条表达。\n\n**Novakid LATAM**｜除了[亲子极光手工](https://www.instagram.com/novakid_latam/reel/Dhiq1gmxX_n/)，还请家长[留言 ➕](https://www.instagram.com/novakid_latam/reel/DhjNK5eKF0I/)领取25分钟一对一免费试听预约链接。\n\n**Harmon Hall 分校**｜[Juchitán](https://www.instagram.com/p/Dhi1lDGxh-3/) 和 [Pachuca](https://www.instagram.com/p/DhjFuFCBZY2/) 从新年旅行和职业目标切入，邀请用户预订1月课程。两帖另列。\n\n**广告**｜暂无当天可核实的投放数据。\n\n**💡 今日洞察**｜51Talk 可用亲子英语小游戏吸引家长留言，回复时附上真人外教一对一试听入口。\n\n[打开竞品监测看板](https://latam-kol-monitor.streamlit.app/)"
+          urls = re.findall(r'https://www.instagram.com/[^)]+',body)
+          if state['day'] != day or state['status'] != 'partial' or state['kol_ids'] or len(urls) != 8 or len(state['official_ids']) != 5 or not all('/'+code+'/' in body for code in state['official_ids']):
+              raise RuntimeError('Check changed collection')
+          with urlopen('https://raw.githubusercontent.com/senruixiao15-hub/weekly-overview-images/main/daily-overview-2026-12-30.png',timeout=25) as response:
+              image = response.read()
+          if not image.startswith(bytes.fromhex('89504e470d0a1a0a')) or struct.unpack('>II',image[16:24]) != (1000,740) or not image.endswith(bytes.fromhex('49454e44ae426082')):
+              raise RuntimeError('Image not ready')
+          archive = Path('intelligence') / (key+'.json')
+          if not archive.exists():
+              archive.write_text(json.dumps(dict(start=day,end=day,body=body,urls=urls,coverage='partial-public'),ensure_ascii=False,indent=2))
+              commit(archive,'Archive public recap '+key)
+          elif json.loads(archive.read_text())['body'] != body:
+              raise RuntimeError('Conflicting archive')
+          failed = []
+          for number,group in enumerate(['FIRST','SECOND','THIRD'],1):
+              delivery = key if number == 1 else key+'-group'+str(number)
+              lock = Path('.latam-delivery') / delivery
+              os.environ['DING_WEBHOOK'] = os.environ[group].strip()
+              os.environ['DING_SECRET'] = os.environ[group+'_KEY'].strip()
+              if not lock.exists():
+                  try:
+                      send('51Talk LATAM｜竞品日报 · 12月30日补发',body,delivery)
+                  except Exception:
+                      failed.append(number)
+                      continue
+              if lock.read_text().strip() != 'sent':
+                  failed.append(number)
+          if failed:
+              raise RuntimeError(f'Unconfirmed groups {failed}')
+          PY
